@@ -93,11 +93,11 @@
         <div class="ex" id="explorer-root" data-tables="data/tables/">
           <div class="ex-ctl" id="ex-ctl">
             <div class="ex-ctl__item" id="ex-c-s" data-param="s">
-              <label class="ex-row" for="ex-in-s"><span>Signal <var>S</var></span><span class="ex-val" id="ex-val-s"></span></label>
+              <label class="ex-row" for="ex-in-s"><span>Signal <var>S</var></span><span class="ex-val" id="ex-val-s" aria-hidden="true"></span></label>
               <input id="ex-in-s" type="range" min="0" max="10.2" step="0.05" value="2.2">
             </div>
             <div class="ex-ctl__item" id="ex-c-b" data-param="b">
-              <label class="ex-row" for="ex-in-b"><span>Background <var>B</var></span><span class="ex-val" id="ex-val-b"></span></label>
+              <label class="ex-row" for="ex-in-b"><span>Background <var>B</var></span><span class="ex-val" id="ex-val-b" aria-hidden="true"></span></label>
               <input id="ex-in-b" type="range" min="0.05" max="10.2" step="0.05" value="8.2" aria-describedby="ex-sub-b">
               <p class="ex-sub" id="ex-sub-b">Photons arriving per laser cycle.</p>
             </div>
@@ -111,7 +111,7 @@
               <p class="ex-sub" id="ex-sub-sig">One table per dead time and pulse width.</p>
             </div>
             <div class="ex-ctl__item" id="ex-c-n" data-param="n">
-              <label class="ex-row" for="ex-in-n"><span>Exposure <var>N</var></span><span class="ex-val" id="ex-val-n"></span></label>
+              <label class="ex-row" for="ex-in-n"><span>Exposure <var>N</var></span><span class="ex-val" id="ex-val-n" aria-hidden="true"></span></label>
               <input id="ex-in-n" type="range" min="2.301" max="5" step="0.001" value="3">
             </div>
             <label class="ex-chk" for="ex-in-pois"><input id="ex-in-pois" type="checkbox" checked><span>Compare with no dead time (Poisson)</span></label>
@@ -119,28 +119,31 @@
 
           <div class="ex-viz" id="ex-viz">
             <p class="ex-status" id="ex-status" role="status">Loading table&hellip;</p>
-            <p class="ex-error" id="ex-error" hidden>The lookup table did not load. Reload the page to try again.</p>
+            <p class="ex-error" id="ex-error" role="alert" hidden>The lookup table did not load. Reload the page to try again.</p>
+            <!-- what the sentence and the count table say, for screen readers,
+                 once a change has settled (not on every frame of a drag) -->
+            <p class="mars-visually-hidden" id="ex-live" aria-live="polite"></p>
 
             <div class="ex-card" id="ex-card-time">
               <h2>Registration time</h2>
               <p class="ex-card__sub">Probability density of the registration time within the 100 ns laser period (per ns)</p>
               <div class="ex-plots">
                 <div><h3>Whole period</h3><canvas class="ex-cv" id="ex-cv-time" role="img" aria-label="Registered timing distribution with dead time, and the arriving distribution without, over the whole laser period"></canvas></div>
-                <div><h3 id="ex-h-detail">Around the delay (&plusmn;12 ns)</h3><canvas class="ex-cv" id="ex-cv-detail" role="img" aria-label="The same two distributions around the delay"></canvas></div>
+                <div><h3 id="ex-h-detail">Around the delay (&plusmn;12 ns)</h3><canvas class="ex-cv" id="ex-cv-detail" role="img" aria-label="The same two distributions within 12 ns of the delay, against the time relative to the delay"></canvas></div>
               </div>
               <div class="ex-legend">
                 <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#0E7A46" stroke-width="2.5"/></svg>Registered, with dead time (MaRS)</span>
                 <span id="ex-lg-arr"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#B03A2E" stroke-width="2" stroke-dasharray="6 3"/></svg>Arriving, no dead time</span>
                 <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#444" stroke-width="1.5" stroke-dasharray="2 3"/></svg>Delay <var>&tau;</var></span>
               </div>
-              <p class="ex-insight" id="ex-insight" aria-live="polite"></p>
+              <p class="ex-insight" id="ex-insight"></p>
             </div>
 
             <div class="ex-inv" id="ex-inv">
               <h2>Delay invariance</h2>
               <p class="ex-inv__lead">At a fixed signal and background, changing the delay only shifts the timing distribution. The count statistics stay the same, so one table per sensor configuration is reused for every depth.</p>
               <div class="ex-inv__ctl">
-                <label class="ex-inv__lab" for="ex-in-tau">Delay <var>&tau;</var><span class="ex-inv__hint" id="ex-inv-hint">drag &rarr;</span></label>
+                <label class="ex-inv__lab" for="ex-in-tau">Delay <var>&tau;</var><span class="ex-inv__hint" id="ex-inv-hint" aria-hidden="true">drag &rarr;</span></label>
                 <input id="ex-in-tau" type="range" min="-100" max="100" step="1" value="0">
                 <button class="ex-btn" type="button" id="ex-btn-sweep" aria-pressed="false"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="ex-ico-sweep" d="M7 4v16l13 -8z"/></svg><span id="ex-lab-sweep">Sweep</span></button>
               </div>
@@ -205,13 +208,16 @@
   var panels = Array.prototype.slice.call(
     document.querySelectorAll(".mars-lab__panel"));
 
-  function marsShowDemo(n) {
+  function marsShowDemo(n, atLoad) {
     items.forEach(function (b, i) {
       b.setAttribute("aria-current", i === n ? "true" : "false");
       b.tabIndex = i === n ? 0 : -1;
     });
     panels.forEach(function (p, i) { p.hidden = i !== n; });
-    if (window.history && window.history.replaceState) {
+    /* not at load: in Chrome, writing the fragment moves the starting point
+       of sequential focus to the panel, so Tab would skip the strip and the
+       sidebar */
+    if (!atLoad && window.history && window.history.replaceState) {
       window.history.replaceState(null, "", "#demo-" + n);
     }
     document.dispatchEvent(new CustomEvent("mars:demo", { detail: n }));
@@ -235,7 +241,7 @@
   });
 
   var m = /^#demo-(\d+)$/.exec(window.location.hash || "");
-  marsShowDemo(m ? Math.min(parseInt(m[1], 10), items.length - 1) : 0);
+  marsShowDemo(m ? Math.min(parseInt(m[1], 10), items.length - 1) : 0, true);
 })();
 </script>
 <script src="js/explorer-model.js"></script>

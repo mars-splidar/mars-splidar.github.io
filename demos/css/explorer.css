@@ -108,6 +108,7 @@
 .ex-seg button:first-child { border-left: 0; }
 .ex-seg button:hover { background: var(--gold-soft); }
 .ex-seg button[aria-pressed="true"] { background: var(--gold); font-weight: 600; }
+.ex-seg button:focus-visible { outline-offset: -3px; }       /* inside the row's clipped border */
 .ex-chk { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.8125rem; line-height: 1.35; cursor: pointer; }
 .ex-chk input { margin: 0.15rem 0 0; accent-color: var(--aged); width: 15px; height: 15px; flex: none; }
 
@@ -147,6 +148,7 @@
 .ex-stat__k { display: block; font-size: 0.75rem; color: var(--grey); }
 .ex-stat__v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ex-stat.is-hot { background: var(--gold-soft); border-color: var(--aged); }
+@media (prefers-reduced-motion: reduce) { .ex-stat { transition: none; } }
 .ex-stat__tag { font-weight: 600; color: var(--green); margin-left: 0.4rem; }
 
 /* ---- Number of registrations ---- */

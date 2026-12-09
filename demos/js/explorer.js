@@ -42,7 +42,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var inS = $("ex-in-s"), inB = $("ex-in-b"), inN = $("ex-in-n"), inTau = $("ex-in-tau"), inPois = $("ex-in-pois");
   var chips = Array.prototype.slice.call(document.querySelectorAll(".ex-chip"));
-  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduced = false;                 /* set by motion() below */
   var manifest = null, manifestFailed = false, tables = {}, lastQ = null;
   var hotTimer = null, sweep = null;
 
@@ -208,6 +208,9 @@
     setText("ex-val-td", TD[st.td] + " ns"); setText("ex-val-sig", SIGS[st.sig] + " ns");
     setText("ex-val-n", nTxt + " cycles"); setText("ex-sub-count", "In one exposure of " + nTxt + " laser cycles");
     inS.value = st.s; inB.value = st.b; inN.value = Math.log10(st.n);
+    inS.setAttribute("aria-valuetext", F.sb(st.s) + " photons per laser cycle");
+    inB.setAttribute("aria-valuetext", F.sb(st.b) + " photons per laser cycle");
+    inN.setAttribute("aria-valuetext", nTxt + " laser cycles");
     pressed($("ex-seg-td").children, function (b, i) { return i === st.td; });
     pressed($("ex-seg-sig").children, function (b, i) { return i === st.sig; });
     pressed(chips, function (c) { return c.getAttribute("data-preset") === st.preset; });
@@ -216,6 +219,8 @@
     if (manifest) { var r = kRange(st.sig); inTau.min = r[0]; inTau.max = r[1]; }
     inTau.value = st.k;
     var tau = tauOf(st.k);
+    inTau.setAttribute("aria-valuetext", F.delay(tau) + " nanoseconds");
+    $("ex-cv-detail").setAttribute("aria-label", "The same two distributions within " + HALF[st.sig] + " ns of the delay, against the time relative to the delay");
     setText("ex-rd-shift", "delay " + F.delay(tau) + " ns" + (st.k === 0 ? "" : ", shifted " + (st.k > 0 ? "+" : "\u2212") + F.delay(Math.abs(st.k) * KSTEP) + " ns"));
     setText("ex-rd-same", st.k === 0 ? "" : "unchanged");
     setText("ex-tv-s", F.sb(st.s)); setText("ex-tv-b", F.sb(st.b)); setText("ex-tv-td", TD[st.td] + " ns");
@@ -262,6 +267,19 @@
       txt += ps.dir === "same" ? ", at the same time." : ", <b>" + ps.text + " ns</b> " + ps.dir + ".";
     }
     setHTML("ex-insight", txt);
+    var said = txt.replace(/<[^>]+>/g, "") + " MaRS, with dead time: mean " + F.mean(c.mean) + ", variance " + F.variance(c.variance) + "." +
+               (showArr ? " Poisson, no dead time: mean " + F.poisson(pm) + ", variance " + F.poisson(pm) + "." : "");
+    announce(said);
+  }
+
+  /* the polite live region gets the sentence and the count table once a
+     change has settled, never on every frame of a drag or a sweep; the
+     first state after the page loads is not announced */
+  var liveTimer = null, lastSaid = null;
+  function announce(text) {
+    if (lastSaid === null) { lastSaid = text; return; }
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () { if (text !== lastSaid && sweep === null) { lastSaid = text; setText("ex-live", text); } }, 700);
   }
 
   /* ---------------------------------------------------------- delay and sweep */
@@ -340,16 +358,44 @@
     onMq();
   }
   document.addEventListener("mars:demo", dockSpace);
+  /* a control that takes focus under the dock is scrolled above it (the
+     browsers do not all honour scroll-padding-bottom when focus moves) */
+  document.addEventListener("focusin", function (ev) {
+    if (!docked || dock.contains(ev.target) || !ev.target.getBoundingClientRect) return;
+    var r = ev.target.getBoundingClientRect(), top = dock.getBoundingClientRect().top - 12;
+    if (r.bottom > top) window.scrollTo({ top: window.pageYOffset + r.bottom - top, behavior: "instant" });
+  });
 
   /* ---------------------------------------------------------- events */
   inS.addEventListener("input", function () { stopSweep(); st.s = snap(+inS.value, 0, 10.2); st.preset = null; schedule(ALL); });
   inB.addEventListener("input", function () { stopSweep(); st.b = snap(+inB.value, 0.05, 10.2); st.preset = null; schedule(ALL); });
   inN.addEventListener("input", function () { var v = +inN.value; st.n = nFromSlider(v); st.preset = null; schedule(COUNT | TIME); });
   inN.addEventListener("change", function () { inN.value = Math.log10(st.n); });
+  inN.addEventListener("keydown", function (ev) {   /* a key press moves N to the next value it shows */
+    var dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[ev.key];
+    if (!dir) return;
+    ev.preventDefault();
+    var v = Math.log10(st.n), n = st.n, steps = Math.abs(dir), lo = +inN.min, hi = +inN.max;
+    while (steps-- > 0) {
+      while (nFromSlider(v) === n && v > lo && v < hi) v = Math.min(hi, Math.max(lo, v + 0.001 * (dir > 0 ? 1 : -1)));
+      n = nFromSlider(v);
+    }
+    if (n !== st.n) { stopSweep(); st.n = n; st.preset = null; schedule(COUNT | TIME); }
+  });
   inTau.addEventListener("input", function () { stopSweep(); st.k = +inTau.value; touchedDelay(); schedule(TIME); });
   inPois.addEventListener("change", function () { schedule(ALL); });
   $("ex-btn-sweep").addEventListener("click", function () { if (sweep === null) startSweep(); else stopSweep(); });
-  if (reduced) $("ex-btn-sweep").hidden = true;
+  /* no autoplay; the sweep stops when its panel leaves the screen, the tab is
+     hidden or the other demo is shown; with reduced motion there is no Sweep */
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) stopSweep(); }); }).observe($("ex-inv"));
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopSweep(); });
+  document.addEventListener("mars:demo", function (ev) { if (ev.detail !== 0) stopSweep(); });
+  var rmq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function motion() { reduced = !!(rmq && rmq.matches); $("ex-btn-sweep").hidden = reduced; if (reduced) stopSweep(); }
+  if (rmq) { if (rmq.addEventListener) rmq.addEventListener("change", motion); else rmq.addListener(motion); }
+  motion();
   chips.forEach(function (c) {
     c.addEventListener("click", function () {
       var p = PRESETS[c.getAttribute("data-preset")];

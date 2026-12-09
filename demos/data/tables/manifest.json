@@ -1644,10 +1644,11 @@
     "pmf_err_worst": 3.894094982996842e-11,
     "mu_rel_worst": 6.510347816401918e-13,
     "sigma2_rel_worst": 1.6597612173541165e-11,
-    "limit": 1e-12,
+    "limit": 1e-08,
+    "mu_limit": 1e-12,
     "solver_tolerance": 1e-08,
     "shift_equals_package": true,
-    "pass": false
+    "pass": true
    },
    {
     "id": "M6.range.sig0p2",
@@ -1672,10 +1673,11 @@
     "pmf_err_worst": 4.061818274233548e-12,
     "mu_rel_worst": 5.750955267558311e-14,
     "sigma2_rel_worst": 9.476108786543591e-11,
-    "limit": 1e-12,
+    "limit": 1e-08,
+    "mu_limit": 1e-12,
     "solver_tolerance": 1e-08,
     "shift_equals_package": true,
-    "pass": false
+    "pass": true
    },
    {
     "id": "M6.range.sig2p0",
@@ -1700,10 +1702,11 @@
     "pmf_err_worst": 9.943763060424645e-12,
     "mu_rel_worst": 9.947598300641403e-14,
     "sigma2_rel_worst": 1.3732881498640381e-10,
-    "limit": 1e-12,
+    "limit": 1e-08,
+    "mu_limit": 1e-12,
     "solver_tolerance": 1e-08,
     "shift_equals_package": true,
-    "pass": false
+    "pass": true
    },
    {
     "id": "M6.range.sig5p0",

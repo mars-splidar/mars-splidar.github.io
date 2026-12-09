@@ -17,6 +17,7 @@ lock). --check needs numpy only, not the package.
     $PY tools/export_explorer_tables.py --mars-repo $MARS               # the 21 tables + manifest
     python3 tools/export_explorer_tables.py --fixtures                  # tools/fixtures/explorer_parity.json
     $PY tools/export_explorer_tables.py --verify --mars-repo $MARS      # M7, M8, from the shipped files
+    python3 tools/export_explorer_tables.py --restate-m6                # 03-B, once: M6's restated limits
     python3 tools/export_explorer_tables.py --check                     # the gate; writes nothing
 
 Everything is computed in a work directory outside OneDrive (--work), cached
@@ -32,11 +33,14 @@ Count statistics are compared at N = 1000 laser cycles. Tolerance T:
             the peak, and <= 1 % at >= 95 % of the tested points
 A measurement outside T is reported as failed. T is never changed here.
 
-One bound outside T failed in stage 03-A and is recorded as failed: M6 asks
-that a rolled PMF equal a recomputation at that delay to 1e-12 of the peak,
-and two solutions of the package's eigen-solver (tolerance 1e-8) differ by up
-to 4e-11. --check prints it on every run (reported_failures) and fails if the
-number leaves the solver's tolerance.
+M6's exactness bound, as restated by the author on 2026-12-09 (stage 03-B):
+a PMF rolled by whole bins equals a recomputation at that delay within the
+eigen-solver's tolerance, 1e-8 of the peak, and mu within 1e-12 relative.
+(Stage 03-A had asked for 1e-12 on the PMF too and measured up to 3.9e-11:
+two solutions of the package's eigen-solver, ARPACK at tol 1e-8, differ by
+that much.) --restate-m6 rewrote the three M6.roll_exact records of the
+manifest to the restated limits once, without re-measuring; --check fails if
+a roll number passes 1e-8, if mu passes 1e-12, or if a record says otherwise.
 """
 from __future__ import annotations
 
@@ -101,12 +105,13 @@ T_MC_SE = 4.0
 T_MC_VAR_REL = 6e-2
 T_PMF_MAX = 3e-2
 T_PMF_1PCT_SHARE = 0.95
-BOUND_ROLL_EXACT = 1e-12                 # M6: a roll against a recomputation, pulse well inside
+SOLVER_TOL = 1e-8                        # the tolerance of the package's eigen-solver (ARPACK)
+BOUND_ROLL_EXACT_PMF = SOLVER_TOL        # M6: a roll against a recomputation, pulse well inside, of the peak
+BOUND_ROLL_EXACT_MU = 1e-12              # M6: mu at that delay against mu at the reference delay, relative
 BOUND_ROLL_RANGE = 1e-3                  # M6: the same at the ends of the delay range
 BOUND_RECOMPUTE = 1e-9                   # M7: mu, sigma^2 of a file against a recomputation
 BOUND_ENCODE_PEAK = 5e-5                 # M8: decoded PMF against its float64 source, of the peak
 BOUND_ENCODE_SUM = 1e-4                  # M8: |sum - 1| before the renormalisation
-SOLVER_TOL = 1e-8                        # the tolerance of the package's eigen-solver (ARPACK)
 NEG_PMF_REL = SOLVER_TOL                 # a negative PMF entry smaller than it (of the peak) is clipped to 0
 BUDGET_250 = 400_000                     # bytes after gzip, per 250-bin table
 BUDGET_1000 = 1_200_000                  # per 1000-bin table
@@ -721,7 +726,7 @@ def calibrate(args) -> int:
         e_mu = np.array([abs(d["mu"][k] / base["mu"][ref_of[(p[0], p[2], p[3])]] - 1) for k, p in enumerate(pts)])
         e_s2 = np.array([abs(d["sigma2"][k] / base["sigma2"][ref_of[(p[0], p[2], p[3])]] - 1) for k, p in enumerate(pts)])
         w = int(np.argmax(e_p))
-        ok = bool(e_p.max() <= BOUND_ROLL_EXACT and e_mu.max() <= BOUND_ROLL_EXACT)
+        ok = bool(e_p.max() <= BOUND_ROLL_EXACT_PMF and e_mu.max() <= BOUND_ROLL_EXACT_MU)
         from mars_lidar.atlas import shift_pmf
         same = all(np.array_equal(em.shift(base["pmf"][ref_of[(p[0], p[2], p[3])]], p[4]),
                                   shift_pmf(base["pmf"][ref_of[(p[0], p[2], p[3])]], p[4], T_R, tau_ref=TAU_REF))
@@ -729,15 +734,16 @@ def calibrate(args) -> int:
         say(f"    pulse well inside the period (delays {list(exact_tau[sig])} ns, {len(exact_cfg)} settings): "
             f"roll against recomputation, largest bin difference {e_p.max():.2e} of the peak "
             f"(t_d {pts[w][0]:g}, S {pts[w][2]:g}, B {pts[w][3]:g}, tau {pts[w][4]:g}); mu {e_mu.max():.2e} relative; "
-            f"sigma^2 {e_s2.max():.2e} relative   -> {'<= 1e-12' if ok else 'ABOVE 1e-12: FAILED'}")
+            f"sigma^2 {e_s2.max():.2e} relative   -> "
+            f"{'within 1e-8 (PMF) and 1e-12 (mu)' if ok else 'ABOVE 1e-8 (PMF) or 1e-12 (mu): FAILED'}")
         say(f"      em.shift against the package's shift_pmf on the same PMFs: {'bit-identical' if same else 'DIFFERENT'}. "
             f"The two sides of the comparison above are two solutions of the package's eigen-solver (tolerance "
             f"{SOLVER_TOL:g}); the recomputation is "
             + ("within" if e_p.max() <= SOLVER_TOL else "OUTSIDE") + " that tolerance.")
         checks.append({"id": f"M6.roll_exact.{sig_key(sig)}", "kind": "roll_exact", "n": len(pts),
                        "pmf_err_worst": float(e_p.max()), "mu_rel_worst": float(e_mu.max()),
-                       "sigma2_rel_worst": float(e_s2.max()), "limit": BOUND_ROLL_EXACT,
-                       "solver_tolerance": SOLVER_TOL, "shift_equals_package": bool(same), "pass": ok})
+                       "sigma2_rel_worst": float(e_s2.max()), "limit": BOUND_ROLL_EXACT_PMF,
+                       "mu_limit": BOUND_ROLL_EXACT_MU, "solver_tolerance": SOLVER_TOL, "shift_equals_package": bool(same), "pass": ok})
 
         def end_error(k_steps: int):
             h = k_steps * DELAY_STEP_NS
@@ -1307,16 +1313,14 @@ def within_limits(c: dict) -> list[str]:
         need(c["n_exceptions"] == 0 and c["all_finite_positive"] and c["n"] == c["n_expected"]
              == len(S_GRID) * len(B_GRID) * len(TD_NS) * len(SIGMA_T_NS), "the grid was not computed completely")
     elif k == "roll_exact":
-        # 03-A measured the PMF side of this check above its bound of 1e-12 (two eigen-solutions differ by more)
-        # and reported it as failed. The bound is not part of T. The gate does not hide the failure: it prints it
-        # on every run (reported_failures), and it fails if the number leaves the solver's tolerance, if mu moves,
-        # if the roll is not the package's, or if the recorded verdict does not match the recorded numbers.
-        need(c["mu_rel_worst"] <= BOUND_ROLL_EXACT, f"mu {c['mu_rel_worst']:.2e} > 1e-12")
-        need(c["pmf_err_worst"] <= SOLVER_TOL, f"roll {c['pmf_err_worst']:.2e} of the peak > the eigen-solver's tolerance")
+        # Restated by the author on 2026-12-09: the PMF within the eigen-solver's tolerance (1e-8 of the peak),
+        # mu within 1e-12. 03-A had 1e-12 on both and measured the PMF side at up to 3.9e-11.
+        need(c["pmf_err_worst"] <= BOUND_ROLL_EXACT_PMF,
+             f"roll {c['pmf_err_worst']:.2e} of the peak > the eigen-solver's tolerance 1e-8")
+        need(c["mu_rel_worst"] <= BOUND_ROLL_EXACT_MU, f"mu {c['mu_rel_worst']:.2e} > 1e-12")
+        need(c.get("limit") == BOUND_ROLL_EXACT_PMF and c.get("mu_limit") == BOUND_ROLL_EXACT_MU,
+             f"the record's limits ({c.get('limit')!r}, {c.get('mu_limit')!r}) are not the restated 1e-8 and 1e-12")
         need(c.get("shift_equals_package") is True, "the roll is not the package's shift_pmf")
-        need(c.get("pass") is bool(c["pmf_err_worst"] <= BOUND_ROLL_EXACT and c["mu_rel_worst"] <= BOUND_ROLL_EXACT),
-             "the recorded verdict does not match the recorded numbers")
-        return bad
     elif k == "roll_range":
         need(c["pmf_err_at_ends"] <= BOUND_ROLL_RANGE, f"roll at the range ends {c['pmf_err_at_ends']:.2e} > 1e-3")
         need(c["range_ns"] == c["widest_passing_ns"], "the range is not the widest passing one")
@@ -1337,11 +1341,63 @@ def within_limits(c: dict) -> list[str]:
     return bad
 
 
-def reported_failures(checks: list[dict]) -> list[str]:
-    """Recorded results that failed a bound outside T and that the gate reports instead of failing on."""
-    return [f"{c['id']}: roll against recomputation {c['pmf_err_worst']:.2e} of the peak, above 03-A's bound of "
-            f"{BOUND_ROLL_EXACT:g} (inside the eigen-solver's tolerance {SOLVER_TOL:g}; mu {c['mu_rel_worst']:.1e})"
-            for c in checks if c.get("kind") == "roll_exact" and c.get("pass") is False]
+def restate_m6(args) -> int:
+    """Stage 03-B, once: the three M6.roll_exact records of the manifest get the author's restated limits.
+
+    Nothing is measured again and no number changes: each record gets limit 1e-8 (the PMF, of the peak) and
+    mu_limit 1e-12, and its verdict is recomputed from its own recorded numbers. Every other byte of the
+    manifest stays as it is (the script refuses otherwise). The new manifest is written in the work directory
+    outside OneDrive and copied into the repo once, its sha256 checked after the copy.
+    """
+    import difflib
+    mf = TABLES_DIR / em.MANIFEST_NAME
+    old = mf.read_text(encoding="utf-8")
+    m = json.loads(old)
+    if json.dumps(m, indent=1, ensure_ascii=False) + "\n" != old:
+        say("FAIL: the manifest does not round-trip through json.dumps(indent=1); refusing to rewrite it")
+        return 1
+    n = 0
+    for k, c in enumerate(m["validation"]["checks"]):
+        if c.get("kind") != "roll_exact":
+            continue
+        new = {}
+        for key, val in c.items():
+            if key == "limit":
+                new["limit"] = BOUND_ROLL_EXACT_PMF
+                new["mu_limit"] = BOUND_ROLL_EXACT_MU
+            elif key in ("mu_limit",):
+                continue
+            elif key == "pass":
+                new["pass"] = bool(c["pmf_err_worst"] <= BOUND_ROLL_EXACT_PMF and c["mu_rel_worst"] <= BOUND_ROLL_EXACT_MU)
+            else:
+                new[key] = val
+        m["validation"]["checks"][k] = new
+        n += 1
+        say(f"  {c['id']}: PMF {c['pmf_err_worst']:.3e} of the peak, mu {c['mu_rel_worst']:.2e} -> limits 1e-8 and "
+            f"1e-12, pass {new['pass']} (was limit {c['limit']:g}, pass {c['pass']})")
+    if n != 3:
+        say(f"FAIL: {n} M6.roll_exact records, expected 3")
+        return 1
+    text = json.dumps(m, indent=1, ensure_ascii=False) + "\n"
+    if text == old:
+        say("The three records already carry the restated limits; nothing to do.")
+        return 0
+    diff = [d for d in difflib.unified_diff(old.splitlines(), text.splitlines(), lineterm="", n=0)
+            if not d.startswith(("---", "+++", "@@"))]
+    allowed = {'    "limit": 1e-12,', '    "limit": 1e-08,', '    "mu_limit": 1e-12,',
+               '    "pass": false', '    "pass": true'}
+    stray = [d for d in diff if d[1:] not in allowed]
+    say(f"  {len(diff)} changed lines in the manifest: " + ", ".join(sorted({d for d in diff})))
+    if stray:
+        say(f"FAIL: lines outside the three records would change: {stray[:4]}")
+        return 1
+    work = Path(args.work)
+    work.mkdir(parents=True, exist_ok=True)
+    tmp = work / em.MANIFEST_NAME
+    tmp.write_text(text, encoding="utf-8")
+    sha = copy_verified(tmp, mf)
+    say(f"  {mf.relative_to(REPO)} rewritten: sha256 {sha} (checked after the copy)")
+    return 0
 
 
 def check(args) -> int:
@@ -1507,11 +1563,8 @@ def check(args) -> int:
         say(f"\n{len(fails)} failure(s); {n_ok} checks passed")
         return 1
     say(f"  21 tables + manifest: bytes, sha256 (gzip and inflated), layout, grids, PMFs, mu, sigma^2: ok ({total_gz} bytes)")
-    noted = reported_failures(val.get("checks", []))
     say(f"  validation: {n_val} recorded results, the {len(REQUIRED_CHECKS)} required ones present, all within T and "
-        "the other limits" + (f", except {len(noted)} reported failure(s) outside T:" if noted else ""))
-    for line in noted:
-        say("    REPORTED FAILURE (not gated): " + line)
+        "the other limits")
     say(f"  fixtures: {n_cases} cases reproduced from the tables; no code-host URL; codeUrl is null")
     say(f"PASS: {n_ok} checks")
     return 0
@@ -1525,6 +1578,8 @@ def main() -> int:
     mode.add_argument("--verify", action="store_true", help="M7 and M8 from the shipped files (needs the package)")
     mode.add_argument("--fixtures", action="store_true", help="write tools/fixtures/explorer_parity.json (numpy only)")
     mode.add_argument("--check", action="store_true", help="the gate: numpy only, writes nothing")
+    mode.add_argument("--restate-m6", action="store_true",
+                      help="stage 03-B, once: M6's restated limits into the manifest's three roll_exact records")
     ap.add_argument("--mars-repo", help="the mars_lidar checkout (read only)")
     ap.add_argument("--work", default=str(Path(tempfile.gettempdir()) / "mars_explorer_tables"),
                     help="work directory outside OneDrive; caches every computation (default: %(default)s)")
@@ -1537,6 +1592,8 @@ def main() -> int:
         return check(args)
     if args.fixtures:
         return fixtures(args)
+    if args.restate_m6:
+        return restate_m6(args)
     if args.calibrate:
         return calibrate(args)
     if args.verify:

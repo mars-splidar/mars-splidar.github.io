@@ -303,11 +303,15 @@ that is negative or does not sum to 1 within 1e-4 before the page's
 renormalisation; `μ` or `σ²` not finite and positive or outside its physical
 range; a required validation result that is missing or outside tolerance T; a
 fixture that `explorer_model.py` no longer reproduces; a code-host URL in the
-manifest; `codeUrl` not `null`. One result is printed on every run as
-`REPORTED FAILURE (not gated)`: a rolled PMF equals a recomputation at that
-delay to 4e-11 of the peak, not the 1e-12 stage 03-A asked for, because two
-solutions of the model's eigen-solver (tolerance 1e-8) differ by that much.
-The gate fails if that number leaves the solver's tolerance.
+manifest; `codeUrl` not `null`. The delay roll is held to the bound the
+author restated on 2026-12-09 (stage 03-B): a PMF rolled by whole bins equals
+a recomputation at that delay within the model's eigen-solver tolerance, 1e-8
+of the peak (measured: up to 3.9e-11), and `μ` within 1e-12. The gate fails if
+a recorded roll number passes 1e-8, if `μ` passes 1e-12, if a record carries
+other limits or a failed verdict, or if the roll is not the package's.
+`--restate-m6` is how stage 03-B wrote those limits into the manifest's three
+`M6.roll_exact` records, once and without re-measuring; it refuses to change
+any other line.
 
 ### The hero teaser (stages 08, 09b)
 

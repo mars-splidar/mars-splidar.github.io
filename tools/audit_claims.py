@@ -311,8 +311,7 @@ SURFACES: list[tuple[str, str, str]] = [
     (r"\.mars-band\.is-ink",         "--ink",   "ink band"),
     # --- mint surfaces: see the MINT SURFACES block in css/mars.css ---
     (r"\.mars-media__(frame|placeholder)", "--mint", "media slot frame"),
-    (r"#playground-root",            "--mint",  "playground placeholder"),
-    (r"\.mars-lab__caveat",          "--mint",  "demo lab caveat"),
+    (r"#explorer-root",              "--mint",  "Single-pixel explorer panel"),
     (r"\.mars-card",                 "--mint",  "contribution card"),
     (r"\.mars-eq",                   "--mint",  "display equation"),
     (r"\.mars-table thead",          "--mint",  "table header"),
@@ -342,9 +341,8 @@ CONTRAST_EXEMPT = {
     # three exemptions here.
     ".mars-lab__status.is-soon":
         "WCAG 1.4.3 exempts inactive UI components. This is the `soon` badge "
-        "on the unbuilt demo panels — all FOUR of them as of stage 06, since "
-        "stage 03 is deferred and the dead-time playground ships unbuilt too: "
-        "rendered as <span>, not focusable, nothing to activate.",
+        "on the unbuilt Scene simulator panel (stage 03-B; the explorer has no "
+        "badge): rendered as <span>, not focusable, nothing to activate.",
 }
 
 

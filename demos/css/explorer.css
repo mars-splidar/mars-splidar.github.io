@@ -1,0 +1,141 @@
+/* ==========================================================================
+   The demo lab's own stylesheet (stage 03-B): the Single-pixel explorer.
+   Loaded by /demos/ only, after css/mars.css. / and /details/ never request
+   it. Tokens are the site's (css/mars.css, status 3.6): this file adds none.
+   Gold as TEXT goes through --aged-fg; #explorer-root is on the mint-surface
+   list in css/mars.css, so inside it --aged-fg resolves to --aged-text.
+   Layout and look are the approved concept's
+   (build_instructions/review/concepts/explorer/).
+   ========================================================================== */
+
+#demo-0 {
+  --font-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-math: "STIX Two Text", "Times New Roman", serif;
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+#demo-0 h1,
+#demo-0 h2,
+#demo-0 h3 { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.005em; }
+#demo-0 h1 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin: 0 0 0.8rem; }
+#demo-0 var { font-family: var(--font-math); font-style: italic; font-size: 1.12em; line-height: 1; }
+#demo-0 button,
+#demo-0 input { font: inherit; }
+
+/* ---- examples ---- */
+.ex-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0.45rem; }
+.ex-presets__hint { font-size: 0.8125rem; color: var(--grey); margin-right: 0.2rem; }
+.ex-chip {
+  appearance: none; margin: 0; min-height: 32px; padding: 0.25rem 0.7rem;
+  border: 1px solid var(--aged); border-radius: 4px; background: #fff; color: var(--dark);
+  font-weight: 500; font-size: 0.8125rem; line-height: 1.2; cursor: pointer;
+}
+.ex-chip:hover { background: var(--gold-soft); }
+.ex-chip[aria-pressed="true"] { background: var(--gold); border-color: var(--aged); }
+.ex-note { margin: 0 0 0.9rem; min-height: 2.9em; font-size: 0.8125rem; line-height: 1.45; color: var(--grey); max-width: 84ch; }
+
+/* ---- the mint panel: controls beside three blocks ---- */
+.ex {
+  background: var(--mint); border-radius: 6px; padding: clamp(0.7rem, 1.5vw, 1rem);
+  display: grid; gap: 0.9rem; grid-template-columns: 270px minmax(0, 1fr); align-items: start;
+}
+.ex-ctl { display: grid; gap: 0.9rem; }
+.ex-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-weight: 600; font-size: 0.8125rem; }
+.ex-val { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--dark); }
+.ex-sub { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--grey); }
+.ex input[type="range"] { display: block; width: 100%; margin: 0.3rem 0 0; accent-color: var(--aged); height: 22px; }
+.ex-seg {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin-top: 0.35rem;
+  border: 1px solid var(--aged); border-radius: 4px; overflow: hidden; background: #fff;
+}
+.ex-seg--3 { grid-template-columns: repeat(3, 1fr); }
+.ex-seg button {
+  appearance: none; margin: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--dark);
+  padding: 0.32rem 0; font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.ex-seg button:first-child { border-left: 0; }
+.ex-seg button:hover { background: var(--gold-soft); }
+.ex-seg button[aria-pressed="true"] { background: var(--gold); font-weight: 600; }
+.ex-chk { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.8125rem; line-height: 1.35; cursor: pointer; }
+.ex-chk input { margin: 0.15rem 0 0; accent-color: var(--aged); width: 15px; height: 15px; flex: none; }
+
+.ex-viz { position: relative; display: grid; gap: 0.6rem; min-width: 0; }
+.ex-card { background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 0.6rem 0.75rem 0.5rem; }
+.ex-card h2,
+.ex-inv h2 { margin: 0; font-size: 0.875rem; }
+.ex-card__sub { margin: 0.05rem 0 0.35rem; font-size: 0.75rem; color: var(--grey); }
+.ex-plots { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 0.4rem 0.8rem; }
+.ex-plots h3 { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--grey); }
+.ex-cv { display: block; width: 100%; height: 215px; }
+.ex-card--count .ex-cv { height: 185px; }
+.ex-legend { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; margin: 0.3rem 0 0; font-size: 0.75rem; color: var(--dark); }
+.ex-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ex-legend span[hidden] { display: none; }
+.ex-insight { margin: 0.3rem 0 0; font-size: 0.8125rem; min-height: 2.9em; }
+.ex-insight b,
+.ex-tbl b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Delay invariance ---- */
+.ex-inv { background: #fff; border: 1px solid var(--aged); border-radius: 4px; padding: 0.6rem 0.75rem 0.65rem; display: grid; gap: 0.45rem; }
+.ex-inv__lead { margin: 0; font-size: 0.8125rem; line-height: 1.45; max-width: 78ch; }
+.ex-inv__ctl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; }
+.ex-inv__ctl input[type="range"] { margin: 0; }
+.ex-inv__lab { font-weight: 600; font-size: 0.8125rem; white-space: nowrap; }
+.ex-inv__hint { display: inline-block; margin-left: 0.5rem; font-weight: 500; font-size: 0.75rem; color: var(--aged-fg); }
+.ex-inv__hint.is-done { display: none; }
+.ex-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0;
+  border: 1px solid var(--aged); background: var(--gold); color: var(--dark); border-radius: 4px;
+  padding: 0.3rem 0.7rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.ex-btn:hover { background: #c4ad84; }
+.ex-btn[hidden] { display: none; }
+.ex-inv__out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.ex-stat { border: 1px solid var(--rule); border-radius: 4px; padding: 0.35rem 0.6rem; font-size: 0.8125rem; transition: background-color 0.25s, border-color 0.25s; }
+.ex-stat__k { display: block; font-size: 0.75rem; color: var(--grey); }
+.ex-stat__v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ex-stat.is-hot { background: var(--gold-soft); border-color: var(--aged); }
+.ex-stat__tag { font-weight: 600; color: var(--green); margin-left: 0.4rem; }
+
+/* ---- Number of registrations ---- */
+.ex-tbl { border-collapse: collapse; font-size: 0.8125rem; margin: 0.1rem 0 0.45rem; font-variant-numeric: tabular-nums; }
+.ex-tbl th,
+.ex-tbl td { padding: 0.2rem 0.9rem 0.2rem 0; text-align: right; white-space: nowrap; }
+.ex-tbl th { font-weight: 500; color: var(--grey); font-size: 0.75rem; border-bottom: 1px solid var(--rule); }
+.ex-tbl th:first-child,
+.ex-tbl td:first-child { text-align: left; padding-right: 1.4rem; }
+.ex-tbl td:first-child svg { vertical-align: middle; margin-right: 0.45rem; }
+.ex-tbl tr[hidden] { display: none; }
+.ex-tbl tr.is-mars b { color: var(--green); }
+.ex-tbl tr.is-pois b { color: var(--red); }
+.ex-foot { margin: 0.8rem 0 0; font-size: 0.75rem; color: var(--grey); }
+
+/* ---- table states: loading keeps the last curves, dimmed; an error draws nothing ---- */
+.ex-status {
+  position: absolute; top: 0.5rem; right: 0.75rem; z-index: 1; margin: 0;
+  padding: 0.15rem 0.5rem; border-radius: 4px; background: #fff;
+  font-size: 0.8125rem; font-weight: 500; color: var(--dark);
+}
+.ex-status:empty { display: none; }
+.ex[data-state="loading"] .ex-card,
+.ex[data-state="loading"] .ex-inv__out { opacity: 0.4; }
+.ex[data-state="loading"] .ex-insight { visibility: hidden; }
+.ex-error { margin: 0; padding: 0.8rem 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 4px; font-size: 0.875rem; color: var(--dark); }
+.ex-error[hidden] { display: none; }
+.ex[data-state="error"] .ex-card,
+.ex[data-state="error"] .ex-inv { display: none; }
+
+/* ---- 641 to 1039 px: the controls in two columns above the blocks ---- */
+@media (max-width: 1039.98px) {
+  .ex { grid-template-columns: minmax(0, 1fr); }
+  .ex-ctl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.2rem; }
+  .ex-cv { height: 190px; }
+  .ex-card--count .ex-cv { height: 165px; }
+}
+@media (max-width: 640px) {
+  .ex-plots { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ex-ctl { grid-template-columns: minmax(0, 1fr); }
+}

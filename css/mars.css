@@ -164,8 +164,7 @@
 .mars-card,
 .mars-eq,
 .mars-media__frame,
-.mars-lab__caveat,
-#playground-root {
+#explorer-root {
   --aged-fg: var(--aged-text);
 }
 
@@ -1333,16 +1332,6 @@ img, video { max-width: 100%; height: auto; display: block; }
   margin: 0 0 0.35rem;
 }
 
-.mars-lab__caveat {
-  margin: 0 0 1.25rem;
-  padding: 0.7rem 1rem;
-  background: var(--mint);
-  border-left: 4px solid var(--aged);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  font-size: 0.9375rem;
-  color: var(--dark);
-}
-
 .mars-lab__status {
   display: inline-block;
   font-family: var(--font-head);
@@ -1356,20 +1345,6 @@ img, video { max-width: 100%; height: auto; display: block; }
 }
 .mars-lab__status.is-live { background: var(--gold); color: var(--ink); }
 .mars-lab__status.is-soon { background: #e6e8e7; color: var(--grey); }
-
-#playground-root {
-  min-height: 320px;
-  border: 1.5px dashed #c9b998;
-  border-radius: var(--radius);
-  background: var(--mint);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--aged-fg);
-  font-family: var(--font-head);
-  font-size: 0.875rem;
-}
 
 @media (max-width: 700px) {
   .mars-lab__body { flex-direction: column; }

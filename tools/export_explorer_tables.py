@@ -1137,10 +1137,17 @@ def verify(args) -> int:
     say(f"    variance: worst {jm['var_rel'][i2] * 100:.2f} % at {pt_str(pts[i2])}; largest SD difference "
         f"{jm['sd_diff'].max():.4f}; outside (6 % or 0.02 counts of SD) at {int(np.sum(jm['var_margin'] > 1))} points")
     say(f"    outside T (Monte Carlo form) at {int(np.sum(~jm['ok']))} of 700 points")
+    jp = judge_counts_mc(ref["mean_mars"][sel], ref["var_mars"][sel], mcp["mean"][sel], mcp["var"][sel], n_mc)
+    say(f"    for comparison, the paper's own 2^14-state predictions against the same Monte Carlo: outside at "
+        f"{int(np.sum(~jp['ok']))} of 700 points (mean at {int(np.sum(jp['mean_margin'] > 1))}, variance at "
+        f"{int(np.sum(jp['var_margin'] > 1))}); points outside for the tables but not for the paper's predictions: "
+        f"{int(np.sum(~jm['ok'] & jp['ok']))}")
     checks.append({"id": "M7.monte_carlo_700", "kind": "info_counts_mc", "n": 700, "reference": "count_monte_carlo.npz",
                    "mean_rel_worst": float(jm["mean_rel"].max()), "var_rel_worst": float(jm["var_rel"].max()),
                    "sd_diff_worst": float(jm["sd_diff"].max()), "n_outside_T": int(np.sum(~jm["ok"])),
                    "n_mean_outside": int(np.sum(jm["mean_margin"] > 1)), "n_var_outside": int(np.sum(jm["var_margin"] > 1)),
+                   "n_outside_T_paper_predictions": int(np.sum(~jp["ok"])),
+                   "n_outside_T_tables_only": int(np.sum(~jm["ok"] & jp["ok"])),
                    "pass": bool(np.all(jm["ok"]))})
 
     # ---- M7b: the paper's atlas ----

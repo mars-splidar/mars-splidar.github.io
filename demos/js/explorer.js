@@ -101,8 +101,7 @@
   function lgamma(x) { var g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
     x -= 1; var a = c[0], t = x + g + 0.5; for (var i = 1; i < g + 2; i++) a += c[i] / (x + i);
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
-  function fmt(x, d) { return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  function digits(v) { return v >= 1000 ? 0 : v >= 100 ? 1 : v >= 1 ? 2 : 3; }
+  var F = M.fmt;                       /* displayed precision (T4): the model file's one definition */
 
   /* ---------------------------------------------------------- canvas: plots drawn like a paper figure */
   function setup(cv) {
@@ -186,10 +185,10 @@
       if (pois) { pois[i] = Math.exp(k * Math.log(pm) - pm - lgamma(k + 1)); ymax = Math.max(ymax, pois[i]); } }
     ymax *= 1.12;
     var X = function (c) { return L + (c - (lo - 0.5)) / n * W; }, Y = function (p) { return Tp + H - p / ymax * H; }, yt = ticks(0, ymax, 4);
-    frame(ctx, L, Tp, W, H, ticks(lo, hi, W < 320 ? 4 : 6).filter(function (x) { return x === Math.round(x); }), yt, X, Y, function (x) { return fmt(x, 0); }, tickFmt(yt), "Registrations per exposure");
+    frame(ctx, L, Tp, W, H, ticks(lo, hi, W < 320 ? 4 : 6).filter(function (x) { return x === Math.round(x); }), yt, X, Y, function (x) { return F.fixed(x, 0); }, tickFmt(yt), "Registrations per exposure");
     curves(ctx, X, Y, mars, pois, !!pois, lo - 0.5, 1, 0, n - 1, L, Tp, W, H);
     if (showP && !pIn) {               /* the Poisson distribution is off the plot: say where it is */
-      var right = pm > m, txt = "Poisson: " + fmt(pm, 0) + " \u00b1 " + fmt(sdp, 0);
+      var right = pm > m, txt = "Poisson: " + F.poisson(pm) + " \u00b1 " + F.poisson(sdp);
       txt = right ? txt + "  \u2192" : "\u2190  " + txt;
       ctx.font = "500 12px " + FONT;
       var bwid = Math.ceil(ctx.measureText(txt).width) + 12, bx = right ? L + W - bwid - 8 : L + 8, by = Tp + 8;
@@ -204,8 +203,8 @@
   function pressed(nodes, test) { Array.prototype.forEach.call(nodes, function (b, i) { b.setAttribute("aria-pressed", test(b, i) ? "true" : "false"); }); }
 
   function controls() {
-    var nTxt = st.n.toLocaleString("en-US");
-    setText("ex-val-s", st.s.toFixed(2)); setText("ex-val-b", st.b.toFixed(2));
+    var nTxt = F.cycles(st.n);
+    setText("ex-val-s", F.sb(st.s)); setText("ex-val-b", F.sb(st.b));
     setText("ex-val-td", TD[st.td] + " ns"); setText("ex-val-sig", SIGS[st.sig] + " ns");
     setText("ex-val-n", nTxt + " cycles"); setText("ex-sub-count", "In one exposure of " + nTxt + " laser cycles");
     inS.value = st.s; inB.value = st.b; inN.value = Math.log10(st.n);
@@ -217,7 +216,7 @@
     if (manifest) { var r = kRange(st.sig); inTau.min = r[0]; inTau.max = r[1]; }
     inTau.value = st.k;
     var tau = tauOf(st.k);
-    setText("ex-rd-shift", "delay " + tau.toFixed(1) + " ns" + (st.k === 0 ? "" : ", shifted " + (st.k > 0 ? "+" : "\u2212") + (Math.abs(st.k) * KSTEP).toFixed(1) + " ns"));
+    setText("ex-rd-shift", "delay " + F.delay(tau) + " ns" + (st.k === 0 ? "" : ", shifted " + (st.k > 0 ? "+" : "\u2212") + F.delay(Math.abs(st.k) * KSTEP) + " ns"));
     setText("ex-rd-same", st.k === 0 ? "" : "unchanged");
     $("ex-lg-arr").hidden = !inPois.checked;
     $("ex-row-pois").hidden = !inPois.checked;
@@ -248,16 +247,17 @@
       drawTime(t, reg, arr, tau, showArr, ymax); drawDetail(t, reg, arr, tau, showArr, ymax, half);
     }
     /* the read-outs are recomputed on every frame and written only when they change */
-    setText("ex-rd-mean", fmt(c.mean, c.mean >= 1000 ? 0 : 1));
-    setText("ex-rd-var", fmt(c.variance, digits(c.variance)));
-    setText("ex-rd-pmean", fmt(pm, 0)); setText("ex-rd-pvar", fmt(pm, 0));
-    setHTML("ex-rd-mu", "<var>&mu;</var> = " + q.mu.toFixed(2) + " ns, <var>&sigma;</var>&sup2; = " + fmt(q.sigma2, digits(q.sigma2)) + " ns&sup2;");
+    setText("ex-rd-mean", F.mean(c.mean));
+    setText("ex-rd-var", F.variance(c.variance));
+    setText("ex-rd-pmean", F.poisson(pm)); setText("ex-rd-pvar", F.poisson(pm));
+    setHTML("ex-rd-mu", "<var>&mu;</var> = " + F.mu(q.mu) + " ns, <var>&sigma;</var>&sup2; = " + F.sigma2(q.sigma2) + " ns&sup2;");
     if (f & COUNT) drawCount(c.mean, c.variance, pm, showArr);
-    var sm = M.timingSummary(t, reg, arr, tau, half, S, c.mean, pm), early = sm.earlier;
-    var txt = "Registered: <b>" + fmt(sm.share, sm.share < 10 ? 1 : 0) + " %</b> of the arriving photons.";
+    var sm = M.timingSummary(t, reg, arr, tau, half, S, c.mean, pm);
+    var txt = "Registered: <b>" + F.share(sm.share) + " %</b> of the arriving photons.";
     if (sm.showPeak) {
-      txt += " Registered peak: <b>" + fmt(sm.peakShare, 0) + " %</b> of the arrival peak's height";
-      txt += early > 0.03 ? ", <b>" + early.toFixed(early < 1 ? 2 : 1) + " ns</b> earlier." : early < -0.03 ? ", <b>" + (-early).toFixed(early > -1 ? 2 : 1) + " ns</b> later." : ", at the same time.";
+      var ps = F.peakShift(sm.earlier, SIGS[st.sig]);
+      txt += " Registered peak: <b>" + F.peakShare(sm.peakShare) + " %</b> of the arrival peak's height";
+      txt += ps.dir === "same" ? ", at the same time." : ", <b>" + ps.text + " ns</b> " + ps.dir + ".";
     }
     setHTML("ex-insight", txt);
   }

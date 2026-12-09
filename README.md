@@ -368,6 +368,38 @@ on the pair and writes the result as woff2. The `@font-face` rules carry the
 matching `unicode-range`, so a character outside a subset falls back to the
 next font in the stack, never to a missing glyph.
 
+### The Single-pixel explorer and the twelfth gate (stage 03-B)
+
+`/demos/` holds two demos: the **Single-pixel explorer**, live, and the *Scene
+simulator*, coming soon. The explorer is four files:
+
+| File | What it is |
+|---|---|
+| `demos/js/explorer-model.js` | The lookup rule of status §3.8 in JavaScript, and nothing else: inflate and decode a version-2 table, the lookup, the delay roll, count and Poisson statistics, the arriving density, the timing sentence, and the displayed-precision rule (`fmt`). A classic script with no DOM access: the page gets `window.MarsExplorerModel`, Node gets it from `require()`. **The only copy of the rule** |
+| `demos/js/explorer.js` | The page: controls, the four examples, the canvas plots, the read-outs, the phone dock, the sweep. It fetches a table only when its `(t_d, σ_t)` is chosen, one request per table per visit, and shows a loading state; if a table fails, it draws nothing (no other table stands in) |
+| `demos/css/explorer.css` | The demo lab's styles and its `@font-face` rules (above) |
+| `demos/index.html` | The page; the copy is guide §0.10's |
+
+The page formats every read-out through `MarsExplorerModel.fmt`: mean and `μ`
+three significant digits, variance and `σ²` two, shares in whole percent (one
+decimal below 10 %). Below 641 px (and at least 560 px tall) the five controls
+move into a dock at the bottom of the screen; each control exists once in the
+DOM at every width.
+
+```bash
+node tools/check_explorer_parity.js      # Node >= 18; writes nothing
+```
+
+The **twelfth gate**. It loads `demos/js/explorer-model.js`, the file the page
+loads, and through that file's own inflate and decoder reads the 21 tables
+(byte counts and sha256 against the manifest). It fails unless
+`tools/fixtures/explorer_parity.json` holds exactly 371 cases built from these
+tables, and every case is reproduced: `μ`, `σ²`, mean, variance, Poisson mean
+and each curve's maximum, sum of squares and first moment within 1e-9
+relative, the roll's whole bins exactly, the peak bin exactly where it is
+unique. It also checks the displayed-precision cases of the stage document.
+It prints the largest difference per field and exits 1 on any failure.
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this
@@ -396,7 +428,9 @@ rather than printing usage. Stages 04, 05 and 06 each hit that; it is recorded
 here so the next session does not. It resolves every `href`, `src` and
 `srcset` on both pages plus the URLs `js/site.config.js` injects, and reports
 external links without following them. With no page arguments it checks `/`
-and `/details/`; since stage 07 it also HEAD-checks every `data-src` /
+and `/details/` and, since stage 03-B, `/demos/`, where it also reads the
+explorer's manifest and HEAD-checks it and the 21 tables it lists (the page
+fetches them from JavaScript); since stage 07 it also HEAD-checks every `data-src` /
 `data-poster` whose basename is declared in `mediaAvailable`, resolved against
 the page that carries it — the by-path sweep stage 06 asked for, because a
 missing animation file otherwise renders as a blank frame that nothing
@@ -476,6 +510,12 @@ tools/explorer_model.py  the explorer's table format and lookup rule, numpy only
 tools/export_explorer_tables.py  calibrate / export / --fixtures / --verify / --check gate (03-A)
 tools/fixtures/explorer_parity.json  371 cases the explorer's JavaScript must reproduce (03-A)
 demos/data/tables/      the explorer's 21 lookup tables + manifest.json (03-A)
+demos/js/explorer-model.js  the lookup rule in JavaScript, page and gate (03-B)
+demos/js/explorer.js    the Single-pixel explorer page (03-B)
+demos/css/explorer.css  the demo lab's styles + @font-face (03-B)
+assets/fonts/           webfonts with their OFL texts: Poppins, Inter (10b);
+                        IBM Plex Sans, STIX Two Text Italic, /demos/ only (03-B)
+tools/check_explorer_parity.js  the twelfth gate: the page's JS against the fixtures (03-B)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -952,3 +992,18 @@ Each build stage appends one line here.
   `tools/export_explorer_tables.py --check`, the eleventh; it prints one
   reported failure outside T (the 1e-12 roll bound). Review pack:
   `build_instructions/review/03A/`.
+- **Stage 03-B — the Single-pixel explorer (2026-12-09).** On branch
+  `demo-lab-dev`, not pushed. `/demos/` now holds two demos: the *Single-pixel
+  explorer*, live on 03-A's tables, and the *Scene simulator*, coming soon;
+  the three old placeholders and the caveat line are gone. The lookup rule
+  is written once more, in JavaScript (`demos/js/explorer-model.js`), the
+  one file the page and the new twelfth gate (`tools/check_explorer_parity.js`)
+  both load; the gate reproduces all 371 fixtures. Every read-out shows the
+  stage's displayed precision. Phones get a control dock at the bottom of the
+  screen. The demo lab self-hosts IBM Plex Sans and STIX Two Text Italic
+  (59,868 bytes), loaded by `/demos/` only. `/` links to `/demos/` in three
+  places (a nav pill, a line in the Accuracy module, the first *Go deeper*
+  item); the auditor checks those three and the demo lab's copy, and the
+  prose limit is re-pinned at 621. 03-A's `--check` no longer prints a
+  reported failure: the author restated M6's roll bound as the eigen-solver's
+  tolerance, 1e-8. Review pack: `build_instructions/review/03B/`.

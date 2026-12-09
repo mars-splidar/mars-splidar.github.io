@@ -162,6 +162,14 @@
 .ex-tbl tr[hidden] { display: none; }
 .ex-tbl tr.is-mars b { color: var(--green); }
 .ex-tbl tr.is-pois b { color: var(--red); }
+/* T9: above the phone layout the table is shrink-to-fit, so the Mean column
+   widened when the first numbers replaced the empty cells (a layout shift of
+   0.00004 at 1280 px on a slow connection). The two number headers reserve a
+   six-character value ("10,400", 42.9 px) plus the 0.9rem padding (border-box
+   sizing, css/mars.css); a wider value can still widen them. */
+@media (min-width: 640.02px) {
+  .ex-tbl thead th:not(:first-child) { width: 3.6rem; }
+}
 .ex-foot { margin: 0.8rem 0 0; font-size: 0.75rem; color: var(--grey); }
 
 /* ---- table states: loading keeps the last curves, dimmed; an error draws nothing ---- */

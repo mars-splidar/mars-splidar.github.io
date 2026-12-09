@@ -8,18 +8,68 @@
    (build_instructions/review/concepts/explorer/).
    ========================================================================== */
 
+/* --------------------------------------------------------------------------
+   Fonts (guide 0.10, stage 03-B T6). IBM Plex Sans 400, 500, 600 (Latin) and
+   STIX Two Text Italic 400, 600 (subset to the variables the page sets: S, B,
+   t, N, tau, mu, sigma). Self-hosted in assets/fonts/, OFL texts beside them;
+   source, version, sha256 and the subset commands are in README.md. Declared
+   HERE, not in css/mars.css, so / and /details/ never request them. The demo
+   lab uses no Poppins or Inter, so it requests neither. demos/index.html
+   preloads all five: every one renders on the first screen.
+   -------------------------------------------------------------------------- */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../../assets/fonts/ibm-plex-sans-400-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../../assets/fonts/ibm-plex-sans-500-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../../assets/fonts/ibm-plex-sans-600-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "STIX Two Text"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("../../assets/fonts/stix-two-text-400-italic.woff2") format("woff2");
+  unicode-range: U+0020, U+0042, U+004E, U+0053, U+0074, U+03BC, U+03C3-03C4; }
+@font-face { font-family: "STIX Two Text"; font-style: italic; font-weight: 600; font-display: swap;
+  src: url("../../assets/fonts/stix-two-text-600-italic.woff2") format("woff2");
+  unicode-range: U+0020, U+0042, U+004E, U+0053, U+0074, U+03BC, U+03C3-03C4; }
+
+/* Metric-matched fallbacks, as css/mars.css does for Poppins and Inter:
+   size-adjust = Plex's total advance width / Liberation Sans' (metric-identical
+   to Arial) over the explorer's own text (fontTools, hmtx); the overrides are
+   Plex's hhea ascent and descent (1025 / 275 per 1000, line gap 0; Plex does
+   not set USE_TYPO_METRICS) / size-adjust. Regular for weights to 500, bold
+   from 600. */
+@font-face { font-family: "IBM Plex Sans Fallback"; font-weight: 100 500;
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"), local("LiberationSans"), local("Roboto"), local("Roboto-Regular");
+  size-adjust: 100.8%; ascent-override: 101.7%; descent-override: 27.3%; line-gap-override: 0%; }
+@font-face { font-family: "IBM Plex Sans Fallback"; font-weight: 600 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 97.3%; ascent-override: 105.3%; descent-override: 28.3%; line-gap-override: 0%; }
+
+/* the whole demo lab, shell included, sets IBM Plex Sans (guide 0.10) */
+.mars-lab {
+  --lab-font: "IBM Plex Sans", "IBM Plex Sans Fallback", "Helvetica Neue", Arial, sans-serif;
+  --lab-math: "STIX Two Text", "Times New Roman", serif;
+  font-family: var(--lab-font);
+}
+.mars-lab h1,
+.mars-lab h2,
+.mars-lab h3,
+.mars-lab__back,
+.mars-lab__label,
+.mars-lab__item,
+.mars-lab__tag,
+.mars-lab__status { font-family: var(--lab-font); }
+
 #demo-0 {
-  --font-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-math: "STIX Two Text", "Times New Roman", serif;
-  font-family: var(--font-ui);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
 #demo-0 h1,
 #demo-0 h2,
-#demo-0 h3 { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.005em; }
+#demo-0 h3 { font-family: var(--lab-font); font-weight: 600; letter-spacing: -0.005em; }
 #demo-0 h1 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin: 0 0 0.8rem; }
-#demo-0 var { font-family: var(--font-math); font-style: italic; font-size: 1.12em; line-height: 1; }
+#demo-0 var { font-family: var(--lab-math); font-style: italic; font-size: 1.12em; line-height: 1; }
 #demo-0 sub { font-size: max(12px, 0.8em); line-height: 0; }    /* no text below 12 px */
 #demo-0 button,
 #demo-0 input { font: inherit; }
@@ -178,7 +228,7 @@
   padding: 5px 12px calc(5px + env(safe-area-inset-bottom, 0px));
   background: #fff; border-top: 1px solid var(--aged);
   box-shadow: 0 -6px 18px rgba(20, 24, 26, 0.1);
-  font-family: var(--font-ui);
+  font-family: var(--lab-font);
 }
 .ex-dock__ctl { order: -1; height: 56px; }
 .ex-dock__ctl .ex-row { line-height: 1.2; }                     /* the selected control, above the tabs */

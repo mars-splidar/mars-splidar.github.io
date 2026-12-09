@@ -313,6 +313,61 @@ other limits or a failed verdict, or if the roll is not the package's.
 `M6.roll_exact` records, once and without re-measuring; it refuses to change
 any other line.
 
+### The demo lab's fonts (stage 03-B)
+
+`/demos/` sets IBM Plex Sans and, for the variables, STIX Two Text Italic
+(guide 0.10). They are declared in `demos/css/explorer.css`, which only
+`/demos/` loads, so `/` and `/details/` never request them; the demo lab in
+turn uses no Poppins or Inter. Five files, 59,868 bytes in all (budget
+120 kB), each with its OFL text beside it (`OFL-IBM-Plex-Sans.txt`,
+`OFL-STIX-Two-Text.txt`, the packages' own licence files, unchanged):
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `ibm-plex-sans-400-latin.woff2` | 18,132 | `8465d2d07182ecb3b1f638648df5d17623d6843dbefb41e2e4a5a565ab5e3609` |
+| `ibm-plex-sans-500-latin.woff2` | 19,176 | `54240255c4c5abd4a622894520ae6fdc34b6fe719e79e3fb2637fc6fd71e9d77` |
+| `ibm-plex-sans-600-latin.woff2` | 19,536 | `6f78e7c4d5a0dc97c46b9b1354558334ab0c076aef2105b080622f4b185c74d4` |
+| `stix-two-text-400-italic.woff2` | 1,536 | `91156a5c1e12ff9d9cc51a101862bd634577ae87454da92901f103d5ef23fe9e` |
+| `stix-two-text-600-italic.woff2` | 1,488 | `dce642705a88af470f965f225aa0760db437949b2c79cd6eef5bd7029aed1a5f` |
+
+Sources (npm registry tarballs):
+- **IBM Plex Sans**: `@ibm/plex-sans` 2.0.0, `fonts/complete/woff2/`
+  `IBMPlexSans-{Regular,Medium,SemiBold}.woff2`.
+- **STIX Two Text Italic**: `@fontsource/stix-two-text` 5.3.1, `files/`
+  `stix-two-text-{latin,greek}-{400,600}-italic.woff2`.
+
+Full sha256 of the sources:
+
+```
+78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c  IBMPlexSans-Regular.woff2
+0497fab52b9c10f9efbec00be509b16d449a1e277098f03af929ef1e7cbddb54  IBMPlexSans-Medium.woff2
+0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6  IBMPlexSans-SemiBold.woff2
+3d76ab92269582b8e11f3d969eaf93bb9609f1e08d5433fd18633e78e7900638  stix-two-text-latin-400-italic.woff2
+57a8dc1f9c87ef6da140b88efb167827844a143088a43dd4abf5d11d7834da90  stix-two-text-latin-600-italic.woff2
+3aa23c0216f6627144e74feab57bb68edff09f6e987dda84e7c83a0123fd7d81  stix-two-text-greek-400-italic.woff2
+b490043a0356ea40e4c08b5f41fe570a41e2d0d2579b353473f9250c026d1fa5  stix-two-text-greek-600-italic.woff2
+```
+
+Subset with fontTools 4.60.1 (`pyftsubset`), outside this repo, then copied
+in and checked by sha256:
+
+```
+U="U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2032-2033,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD"
+pyftsubset IBMPlexSans-Regular.woff2  --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-400-latin.woff2
+pyftsubset IBMPlexSans-Medium.woff2   --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-500-latin.woff2
+pyftsubset IBMPlexSans-SemiBold.woff2 --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-600-latin.woff2
+# STIX: only the glyphs the page sets in italic (S, B, t, N, tau, mu, sigma),
+# Latin and Greek subsets merged into one face per weight (fontTools.merge)
+pyftsubset stix-two-text-latin-400-italic.woff2 --text="SBtN " --layout-features='*' --flavor=woff2 --output-file=l400.woff2
+pyftsubset stix-two-text-greek-400-italic.woff2 --text="τμσ "  --layout-features='*' --flavor=woff2 --output-file=g400.woff2
+python -c "from fontTools.merge import Merger; ..."   # l400 + g400 -> stix-two-text-400-italic.woff2; the same for 600
+```
+
+The merge saves each subset as TrueType, runs `fontTools.merge.Merger().merge`
+on the pair and writes the result as woff2. The `@font-face` rules carry the
+matching `unicode-range`, so a character outside a subset falls back to the
+next font in the stack, never to a missing glyph.
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this

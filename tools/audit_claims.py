@@ -286,6 +286,12 @@ GAIN_ALIASES = {"+17dB": ["+17dB", "+17 dB"]}
 # this site but not a guarantee.
 
 CSS_FILE = "css/mars.css"
+# The demo lab's own stylesheet (stage 03-B): @font-face for its fonts and the
+# Single-pixel explorer's rules. Loaded by /demos/ only. The contrast pass and
+# the third-party pass read it too; its colours resolve through css/mars.css's
+# tokens, which it never redefines.
+DEMO_CSS_FILE = "demos/css/explorer.css"
+STYLESHEETS = [CSS_FILE, DEMO_CSS_FILE]
 CONTRAST_MIN = 4.5
 
 # HOW A RULE'S BACKGROUND IS DECIDED, in order:
@@ -311,6 +317,7 @@ SURFACES: list[tuple[str, str, str]] = [
     (r"\.mars-band\.is-ink",         "--ink",   "ink band"),
     # --- mint surfaces: see the MINT SURFACES block in css/mars.css ---
     (r"\.mars-media__(frame|placeholder)", "--mint", "media slot frame"),
+    (r"\.ex-(card|inv|stat|tbl|legend|insight|plots|dock)", "#ffffff", "explorer card (white)"),
     (r"#explorer-root",              "--mint",  "Single-pixel explorer panel"),
     (r"\.mars-card",                 "--mint",  "contribution card"),
     (r"\.mars-eq",                   "--mint",  "display equation"),
@@ -484,7 +491,15 @@ def check_contrast(rep: Report) -> None:
         return
     css = path.read_text(encoding="utf-8", errors="replace")
     tokens = read_tokens(css)
-    overrides = read_surface_overrides(css)
+    sheets = [(CSS_FILE, css)]
+    for extra in STYLESHEETS[1:]:
+        if not (REPO / extra).exists():
+            rep.fail(extra, "stylesheet missing [stage 03-B]", "the contrast pass has nothing to check")
+            continue
+        sheets.append((extra, (REPO / extra).read_text(encoding="utf-8", errors="replace")))
+    overrides: dict[str, str] = {}
+    for _, sheet in sheets:
+        overrides.update(read_surface_overrides(sheet))
 
     if "--aged-text" not in tokens:
         rep.fail(CSS_FILE, "--aged-text token missing [3.6]",
@@ -505,64 +520,68 @@ def check_contrast(rep: Report) -> None:
     checked = 0
     exempted = 0
     worst: tuple[float, str] | None = None
+    per_sheet: dict[str, int] = {}
 
-    for selector, body, line in iter_rules(css):
-        if selector == ":root":
-            continue
-        for decl in COLOR_DECL_RE.findall(body):
-            value = decl.strip()
+    for sheet_name, sheet in sheets:
+        for selector, body, line in iter_rules(sheet):
+          if selector == ":root":
+              continue
+          for decl in COLOR_DECL_RE.findall(body):
+              value = decl.strip()
 
-            # ---- 3a: gold is never a text colour ----
-            if re.search(r"--gold(?![\w-])", value) or "#cfb991" in value.lower():
-                rep.fail(f"{CSS_FILE}:{line}",
-                         "--gold used as a text colour [3.6, hard rule]",
-                         f"{selector} {{ color: {value} }} — gold is FILL "
-                         f"ONLY. Gold text on ink uses --ink-accent.")
-                continue
+              # ---- 3a: gold is never a text colour ----
+              if re.search(r"--gold(?![\w-])", value) or "#cfb991" in value.lower():
+                  rep.fail(f"{sheet_name}:{line}",
+                           "--gold used as a text colour [3.6, hard rule]",
+                           f"{selector} {{ color: {value} }} — gold is FILL "
+                           f"ONLY. Gold text on ink uses --ink-accent.")
+                  continue
 
-            if any(selector == k or k in [t.strip()
-                                          for t in selector.split(",")]
-                   for k in CONTRAST_EXEMPT):
-                exempted += 1
-                continue
+              if any(selector == k or k in [t.strip()
+                                            for t in selector.split(",")]
+                     for k in CONTRAST_EXEMPT):
+                  exempted += 1
+                  continue
 
-            pinned = surface_for(selector, body, tokens)
-            if pinned is not None:
-                grounds = [pinned]
-            else:
-                # Not pinned to one surface: this rule can land on either of
-                # the two content grounds, so it has to clear BOTH.
-                grounds = [
-                    (tokens.get("--paper", "#FAFBFA"), "paper band"),
-                    (tokens.get("--mint", "#ECF6EF"), "mint band"),
-                ]
+              pinned = surface_for(selector, body, tokens)
+              if pinned is not None:
+                  grounds = [pinned]
+              else:
+                  # Not pinned to one surface: this rule can land on either of
+                  # the two content grounds, so it has to clear BOTH.
+                  grounds = [
+                      (tokens.get("--paper", "#FAFBFA"), "paper band"),
+                      (tokens.get("--mint", "#ECF6EF"), "mint band"),
+                  ]
 
-            for bg, surface_label in grounds:
-                table = (mint_tokens if bg.lower() in MINT_SURFACE_HEXES
-                         else tokens)
-                fg = resolve_colour(value, table)
-                if fg is None:
-                    continue
+              for bg, surface_label in grounds:
+                  table = (mint_tokens if bg.lower() in MINT_SURFACE_HEXES
+                           else tokens)
+                  fg = resolve_colour(value, table)
+                  if fg is None:
+                      continue
 
-                ratio = contrast_ratio(fg, bg)
-                checked += 1
-                if worst is None or ratio < worst[0]:
-                    worst = (ratio, f"{selector} on {surface_label}")
-                if ratio < CONTRAST_MIN:
-                    rep.fail(
-                        f"{CSS_FILE}:{line}",
-                        f"contrast {ratio:.2f}:1 below {CONTRAST_MIN}:1 [3.6]",
-                        f"{selector} — {fg} on {bg} ({surface_label}). "
-                        f"Either darken the text, use var(--aged-fg) so the "
-                        f"surface picks the right gold, pin the selector in "
-                        f"SURFACES, or declare the exemption in "
-                        f"CONTRAST_EXEMPT with a reason.")
+                  ratio = contrast_ratio(fg, bg)
+                  checked += 1
+                  per_sheet[sheet_name] = per_sheet.get(sheet_name, 0) + 1
+                  if worst is None or ratio < worst[0]:
+                      worst = (ratio, f"{selector} on {surface_label}")
+                  if ratio < CONTRAST_MIN:
+                      rep.fail(
+                          f"{sheet_name}:{line}",
+                          f"contrast {ratio:.2f}:1 below {CONTRAST_MIN}:1 [3.6]",
+                          f"{selector} — {fg} on {bg} ({surface_label}). "
+                          f"Either darken the text, use var(--aged-fg) so the "
+                          f"surface picks the right gold, pin the selector in "
+                          f"SURFACES, or declare the exemption in "
+                          f"CONTRAST_EXEMPT with a reason.")
 
     rep.info.append(
         f"contrast: {checked} in-use text/background pair(s) checked, all "
         f">= {CONTRAST_MIN}:1"
         + (f" (worst {worst[0]:.2f}:1 — {worst[1]})" if worst else "")
-        + f"; {exempted} WCAG-exempt rule(s) skipped")
+        + f"; {exempted} WCAG-exempt rule(s) skipped; per stylesheet: "
+        + ", ".join(f"{k} {v}" for k, v in per_sheet.items()))
 
 
 # ==========================================================================
@@ -812,11 +831,12 @@ def check_third_party(files: list[Path], rep: Report) -> None:
                 if host:
                     total += 1
                     rep.fail(rel, "third-party request [stage 10b]", f"{host}: {u[:90]}")
-    css = (REPO / CSS_FILE).read_text(encoding="utf-8", errors="replace") if (REPO / CSS_FILE).exists() else ""
-    for m in CSS_URL.finditer(CSS_COMMENT_RE.sub(" ", css)):
-        if m.group(2).lower() != OWN_HOST:
-            total += 1
-            rep.fail(CSS_FILE, "third-party request in CSS [stage 10b]", m.group(2))
+    for sheet in STYLESHEETS:
+        css = (REPO / sheet).read_text(encoding="utf-8", errors="replace") if (REPO / sheet).exists() else ""
+        for m in CSS_URL.finditer(CSS_COMMENT_RE.sub(" ", css)):
+            if m.group(2).lower() != OWN_HOST:
+                total += 1
+                rep.fail(sheet, "third-party request in CSS [stage 10b]", m.group(2))
     rep.info.append(f"third-party fetches (HTML + CSS): {total}")
 
 

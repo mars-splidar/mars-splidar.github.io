@@ -15,12 +15,17 @@
      the nav wordmark at 32 px. Stage 1.5. -->
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="%2314181A"/><path d="M7 24V8h4l5 9 5-9h4v16h-4v-9l-5 9-5-9v9z" fill="%23CFB991"/></svg>'>
 
-<!-- Webfonts are self-hosted (stage 10b; @font-face in css/mars.css). Preload
-     only what this page's FIRST SCREEN renders. crossorigin is required:
-     fonts are fetched in CORS mode even from our own origin. -->
-<link rel="preload" href="../assets/fonts/poppins-500-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Webfonts are self-hosted. The demo lab sets IBM Plex Sans and STIX Two
+     Text Italic (guide 0.10; @font-face in css/explorer.css, which only this
+     page loads) and no Poppins or Inter. Preload only what the FIRST SCREEN
+     renders: all five do (shell, title, controls, the variables; the dock on
+     phones). crossorigin is required: fonts are fetched in CORS mode even
+     from our own origin. -->
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/stix-two-text-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/stix-two-text-600-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/mars.css">
 <link rel="stylesheet" href="css/explorer.css">
 

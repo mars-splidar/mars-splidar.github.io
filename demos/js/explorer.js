@@ -28,7 +28,7 @@
   var KSTEP = 0.4;                   /* the delay moves in whole 0.4 ns steps */
   var C = { green: "#0E7A46", red: "#B03A2E", grey: "#5A5A5A", dark: "#1F1F1F", frame: "#7b817d",
             grid: "#e9ecea", delay: "#444", aged: "#8E6F3E", agedText: "#806438" };
-  var FONT = '"IBM Plex Sans", Arial, sans-serif', MATH = '"STIX Two Text", "Times New Roman", serif';
+  var FONT = '"IBM Plex Sans", "IBM Plex Sans Fallback", Arial, sans-serif', MATH = '"STIX Two Text", "Times New Roman", serif';
   var DASH = [6, 3];
   var PRESETS = {
     pile:   { s: 2.2, b: 8.2, note: "Background photons that arrive early in the period blind the detector before the return. The registered peak is lower than the arrival peak and sits earlier." },
@@ -375,5 +375,8 @@
     if (window.console && console.warn) console.warn("MaRS explorer:", err);
     schedule(ALL);
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { schedule(ALL); });
+  if (document.fonts && document.fonts.load) {      /* the canvases' fonts, then redraw once */
+    Promise.all(["12px " + FONT, "500 12px " + FONT, "italic 14px " + MATH].map(function (f) { return document.fonts.load(f, "0\u03c4"); }))
+      .then(function () { schedule(ALL); }, function () {});
+  }
 })();

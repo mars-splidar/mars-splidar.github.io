@@ -27,7 +27,7 @@ zoom rows since `v2.4`, 2026-10-31):
 |---|---|
 | `index.html` | The lean main page, demo first (v2.2, v2.3, v2.4): the compact hero with the teaser, the cube slicer with preset notes, *In short* with the paper's Fig. 1 top half and its caption, then Accuracy, Efficiency (an animated schematic), Downstream (Poisson- vs MaRS-trained, SBR 0.6 and SBR 1.0, two independent sliders) and the count-model ablation (two-panel chart, then per SBR a row of originals and a row of 2× zooms), the film inline, Go deeper, BibTeX |
 | `details/index.html` | Method and full results: v1's seven technical bands, moved verbatim |
-| `demos/index.html` | The demo lab, all four panels "coming soon"; **unlinked from every public page** until the playground ships |
+| `demos/index.html` | The demo lab (stage 03-B): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
 
 **v2.3 in one paragraph (live 2026-10-30, tag `v2.3`).** The teaser keeps
 only its guide (two lines at ≥ 900 px). The slicer presets carry hints (*Try
@@ -434,7 +434,8 @@ file directly — `file://` breaks the clipboard API and relative asset paths.
 ```
 index.html              main page — the lean v2 pitch (stage 07)
 details/index.html      the seven v1 technical bands, moved verbatim (stage 07)
-demos/index.html        demo lab — unlinked from public pages since v2
+demos/index.html        demo lab — the Single-pixel explorer (stage 03-B);
+                        linked from / in three places, not from /details/
 css/mars.css            design tokens + every component
 js/site.config.js       EVERY external URL, in one object (resolved against
                         the site root, so it works from /details/ too)

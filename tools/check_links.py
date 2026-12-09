@@ -19,10 +19,13 @@ assets/media/. So now every deferred URL whose basename IS declared in
 from /details/, where they read `../assets/media/...`) and HEAD-checked like
 any other reference. Undeclared ones are still skipped, and listed.
 
-With no page arguments it checks both public pages, `/` and `/details/`
-(stage 07). /demos/ is still checkable by naming it.
+With no page arguments it checks the public pages, `/` and `/details/`
+(stage 07) and, since stage 03-B, `/demos/`. For `/demos/` it also reads the
+explorer's `demos/data/tables/manifest.json` and HEAD-checks the manifest and
+every table it lists: the page fetches them from JavaScript, so no attribute
+names them.
 """
-import html, re, sys, urllib.error, urllib.parse, urllib.request
+import html, json, re, sys, urllib.error, urllib.parse, urllib.request
 
 TAG = re.compile(r"<(\w+)((?:\s+[-\w:]+(?:\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+))?)*)\s*/?>")
 ATTR = re.compile(r"([-\w:]+)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)")
@@ -133,7 +136,7 @@ def head(url):
 
 def main():
     base = sys.argv[1].rstrip("/") + "/"
-    pages = sys.argv[2:] or ["/", "/details/"]
+    pages = sys.argv[2:] or ["/", "/details/", "/demos/"]
     bad = 0
     try:
         creq = urllib.request.Request(urllib.parse.urljoin(base, "js/site.config.js"),
@@ -238,6 +241,27 @@ def main():
                     print(f"  ** {code:<5} {u}")
                 else:
                     print(f"  {code:<7} {u}  ({size} B)")
+
+        # Stage 03-B: the explorer's tables, fetched at runtime by
+        # demos/js/explorer.js from data/tables/ relative to /demos/.
+        if page.rstrip("/").endswith("demos"):
+            print("  -- explorer tables (stage 03-B) --")
+            man_url = urllib.parse.urljoin(page_url, "data/tables/manifest.json")
+            try:
+                mreq = urllib.request.Request(man_url, headers={"User-Agent": "mars-linkcheck"})
+                with urllib.request.urlopen(mreq, timeout=60) as r:
+                    files = ["manifest.json"] + [t["file"] for t in json.load(r)["tables"]]
+            except Exception as e:
+                files = []
+                bad += 1
+                print(f"  ** could not read data/tables/manifest.json: {e}")
+            for f in files:
+                code, size = head(urllib.parse.urljoin(page_url, "data/tables/" + f))
+                if code != 200:
+                    bad += 1
+                    print(f"  ** {code:<5} data/tables/{f}")
+                else:
+                    print(f"  {code:<7} data/tables/{f}  ({size} B)")
 
         ids = set(re.findall(r'\bid\s*=\s*["\']([^"\']+)["\']', body))
         for a in sorted(set(re.findall(r'href\s*=\s*["\']#([^"\']+)["\']',

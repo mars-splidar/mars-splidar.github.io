@@ -165,7 +165,13 @@ REPO = Path(__file__).resolve().parent.parent
 # label "2x zoom of the box", once per SBR block, is .mars-ui (UI words
 # 88 -> 98); the two visually hidden block sentences count nowhere. Media
 # unchanged.
-WORD_LIMIT = 605        # v2.4-A re-pin; 609 v2.3-C, 599 v2.3-B, 604 v2.3-A, 598 v2.2-D, 600 v2.2-P, 612 v2.2-C pin, 580 planned (status 2), 520 from v2.2-A, 420 from v2.1-A, 350 before
+# Stage 03-B: RE-PINNED at 621, the measured total with the two prose links
+# to the demo lab (guide 0.10): the Accuracy module's line "Set your own
+# signal, background and dead time in the Single-pixel explorer." +12
+# (section#results 250 -> 262; not a .mars-demo__sentence) and the Go deeper
+# item "Explore the demo lab" +4 (section#deeper 26 -> 30). The nav pill is
+# not counted (the nav is excluded). Media unchanged.
+WORD_LIMIT = 621        # 03-B re-pin; 605 v2.4-A, 609 v2.3-C, 599 v2.3-B, 604 v2.3-A, 598 v2.2-D, 600 v2.2-P, 612 v2.2-C pin, 580 planned (status 2), 520 from v2.2-A, 420 from v2.1-A, 350 before
 MEDIA_ITEMS = 9         # guide 0.7 (v2.2-A): at most 9; 6 from v2.1-A, exactly 4 before
 SWITCH_MAX = 0
 EQ_MAX = 0

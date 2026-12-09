@@ -132,14 +132,19 @@
 
 <!-- ======================================================================
      STICKY NAV — INK USE 1 OF 2 on this page. v2 (guide 0.3): three in-page
-     anchors and the gold pill to /details/, in the place `Demo lab ↗`
-     occupied in v1. /demos/ is unlinked from every public page (guide 0.2).
+     anchors and the pill to /details/. Stage 03-B (guide 0.10, "Links to the
+     demo lab"): Details becomes an outlined pill, and a filled gold pill to
+     /demos/ sits at the right end ("Demo lab", a thin rule, "Try MaRS in
+     your browser", an arrow; the hint hides below 920 px or when the nav is
+     tight). At <= 740 px it stays on the bar, left of the menu button, and
+     the menu holds the anchors and Details. In the markup it comes after
+     the menu, so on phones focus reaches the menu button before it.
      ====================================================================== -->
 <nav class="mars-nav" aria-label="Section navigation">
   <div class="mars-nav__inner">
     <a class="mars-nav__brand" href="#top">MaRS</a>
 
-    <button class="mars-nav__burger" type="button"
+    <button class="mars-nav__burger mars-nav__burger--lab" type="button"
             aria-expanded="false" aria-controls="mars-nav-links"
             aria-label="Toggle section menu">
       <svg class="mars-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/></svg>
@@ -152,9 +157,12 @@
         <li><a class="mars-nav__link" href="#bibtex">BibTeX</a></li>
         <li aria-hidden="true"><span class="mars-nav__divider"></span></li>
       </ul>
-      <a class="mars-nav__pill" href="details/">Details
+      <a class="mars-nav__pill mars-nav__pill--ghost" href="details/">Details
         <svg class="mars-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg></a>
     </div>
+
+    <a class="mars-nav__pill mars-nav__lab" href="demos/">Demo lab <span class="mars-nav__lab-hint">Try MaRS in your browser</span>
+      <svg class="mars-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg></a>
   </div>
 </nav>
 
@@ -794,6 +802,9 @@
           <i>t</i><sub>d</sub> = 75&nbsp;ns, 10,000
           realizations.</figcaption>
       </figure>
+      <!-- Stage 03-B (guide 0.10): one of the three links to the demo lab.
+           Not a .mars-demo__sentence. -->
+      <p class="mars-demo__lab">Set your own signal, background and dead time in the <a href="demos/">Single-pixel explorer</a>.</p>
     </article>
 
     <!-- EFFICIENCY (stage v2.2-B). The approved concept is
@@ -1445,6 +1456,7 @@
   <div class="mars-band__inner">
     <h2 class="mars-eyebrow is-neutral" id="deeper-heading">Go deeper</h2>
     <ul class="mars-deeper">
+      <li><a href="demos/">Explore the demo lab &rarr;</a></li>
       <li><a href="details/">Method and full results &rarr;</a></li>
       <li><a href="assets/docs/mars_paper.pdf" data-mars-config-href="paperPdf"
              target="_blank" rel="noopener">Read the paper</a></li>

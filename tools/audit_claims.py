@@ -26,6 +26,15 @@ exist), zero links to /demos/ on either, the 85 ns / 75 ns rule made
 section-aware on /details/, and scopes the gain-order check to the gains
 strip. "Exactly one .mars-eq" stays site-wide, across both pages.
 
+STAGE 03-B (guide 0.10): /demos/ is a third public page. The zero-links rule
+becomes: `/` links to /demos/ in EXACTLY three places (the nav pill, the
+Accuracy module's line, the first Go deeper item), /details/ in none. The
+demo lab gets its own pass, check_demo_lab(): no 85 ns (#4), no equation
+(#5), the conditioned delay sentence (#8), #1's phrase and never one table
+for everything, no interpolation or accuracy note, no caveat line, no
+repository link, over the page and the strings its scripts write. The
+contrast and third-party passes also read demos/css/explorer.css.
+
 STAGE 10b: the webfonts are self-hosted, so check_third_party() now fails on
 any resource that a page or the stylesheet would FETCH from another host:
 <link rel=stylesheet|preload|preconnect|dns-prefetch|modulepreload|icon>,
@@ -763,35 +772,142 @@ def check_numbers(text: str, rel: str, rep: Report,
 # v2 checks — added stage 07, when the site became two public pages
 # ==========================================================================
 
-# The public pages every gate must cover. /demos/ is NOT public in v2: it stays
-# at its URL but nothing links to it (guide 0.2), so it is audited for claims
-# like any other file but is not held to the rules below.
-PUBLIC_PAGES = ["index.html", "details/index.html"]
+# The public pages every gate must cover. Stage 03-B: /demos/ is public (the
+# demo lab is linked from /, guide 0.10), so it is held to the demo-lab rules
+# below as well as to every per-file pass.
+PUBLIC_PAGES = ["index.html", "details/index.html", "demos/index.html"]
 
-# guide 0.2 / decision P2: zero links to /demos/ from a public page until the
-# playground ships. Checked on `href` ATTRIBUTE VALUES (comments stripped), so
-# a markup comment explaining the rule does not trip it, plus the
-# `data-mars-config-href="demoLabUrl"` hook, which js/mars-nav.js would turn
-# into a demo-lab link at runtime whatever the hand-written href says.
+# guide 0.10 (stage 03-B), replacing guide 0.2's "zero links": `/` links to
+# /demos/ in EXACTLY three places, /details/ in none. Checked on `href`
+# ATTRIBUTE VALUES (comments stripped), so a markup comment explaining the rule
+# does not trip it, plus the `data-mars-config-href="demoLabUrl"` hook, which
+# js/mars-nav.js would turn into a demo-lab link at runtime whatever the
+# hand-written href says (it counts as a link, and none is expected).
 DEMOS_HREF = re.compile(r'\bhref\s*=\s*["\']([^"\']*demos[^"\']*)["\']', re.I)
 DEMOS_CONFIG = re.compile(r'data-mars-config-href\s*=\s*["\']demoLabUrl["\']')
+DEMO_LAB_PAGE = "demos/index.html"
+# The three places on `/`, each a region of the comment-stripped source that
+# must hold exactly one link to "demos/", and the copy each must carry.
+DEMO_LINK_PLACES = [
+    ("nav pill",
+     r'<nav\b[^>]*class="mars-nav"[^>]*>.*?</nav>',
+     r'<a\b[^>]*class="[^"]*\bmars-nav__lab\b[^"]*"[^>]*href="demos/"[^>]*>\s*Demo lab\s*'
+     r'<span class="mars-nav__lab-hint">Try MaRS in your browser</span>'),
+    ("Accuracy module line",
+     r'<article\b[^>]*\bid="demo-accuracy".*?</article>',
+     r'<p class="mars-demo__lab">Set your own signal, background and dead time in the '
+     r'<a href="demos/">Single-pixel explorer</a>\.</p>'),
+    ("Go deeper, first item",
+     r'<ul class="mars-deeper">\s*<li>.*?</li>',
+     r'<ul class="mars-deeper">\s*<li><a href="demos/">Explore the demo lab &rarr;</a></li>'),
+]
 
 
 def check_public_pages(rep: Report) -> None:
     for page in PUBLIC_PAGES:
         path = REPO / page
         if not path.exists():
-            rep.fail(page, "public page missing [stage 07]",
-                     "every gate must cover both / and /details/")
+            rep.fail(page, "public page missing [stage 07, 03-B]",
+                     "every gate must cover /, /details/ and /demos/")
             continue
+        if page == DEMO_LAB_PAGE:
+            continue                      # the demo lab itself: check_demo_lab
         body = COMMENT_RE.sub(" ", path.read_text(encoding="utf-8",
                                                   errors="replace"))
-        hits = [m.group(1) for m in DEMOS_HREF.finditer(body)]
-        hits += ["data-mars-config-href=demoLabUrl"
-                 for _ in DEMOS_CONFIG.finditer(body)]
-        for h in hits:
-            rep.fail(page, "link to /demos/ on a public page [guide 0.2]", h)
-        rep.info.append(f"links to /demos/ on {page}: {len(hits)}")
+        hits = [(m.start(), m.group(1)) for m in DEMOS_HREF.finditer(body)]
+        hooks = [m.start() for m in DEMOS_CONFIG.finditer(body)]
+        for _ in hooks:
+            rep.fail(page, "demoLabUrl hook on a public page [guide 0.10]",
+                     "data-mars-config-href=demoLabUrl adds a link at runtime")
+        if page != "index.html":
+            for _, h in hits:
+                rep.fail(page, "link to /demos/ from /details/ [guide 0.10]", h)
+            rep.info.append(f"links to /demos/ on {page}: {len(hits) + len(hooks)} (required 0)")
+            continue
+        placed = 0
+        for label, region_rx, copy_rx in DEMO_LINK_PLACES:
+            reg = re.search(region_rx, body, re.S)
+            if not reg:
+                rep.fail(page, f"demo-lab link place missing: {label} [guide 0.10]", region_rx[:60])
+                continue
+            inside = [h for at, h in hits if reg.start() <= at < reg.end()]
+            if len(inside) != 1 or inside[0] != "demos/":
+                rep.fail(page, f"demo-lab link, {label}: expected one href=\"demos/\" [guide 0.10]",
+                         f"found {inside}")
+            elif not re.search(copy_rx, body, re.S):
+                rep.fail(page, f"demo-lab link, {label}: copy differs from guide 0.10", copy_rx[:90])
+            else:
+                placed += 1
+        if len(hits) != 3:
+            rep.fail(page, "links to /demos/ on / must be exactly 3 [guide 0.10]",
+                     f"found {len(hits)}: {[h for _, h in hits]}")
+        rep.info.append(f"links to /demos/ on {page}: {len(hits) + len(hooks)} "
+                        f"(required 3: nav pill, Accuracy line, Go deeper; {placed} in place)")
+
+
+# Stage 03-B: the demo lab is public, so non-negotiables #1, #4, #5 and #8 are
+# checked on it here, beyond the per-file passes, over the page AND the
+# strings its scripts write into it (the explorer's notes and sentences are
+# set by demos/js/explorer.js). Guide 0.10: no 85 ns anywhere in the demo lab
+# (#4: its dead times are simulation values); no equation (#5); the delay
+# sentence carries "at a fixed signal and background" (#8); #1's phrase "one
+# table per sensor configuration", never one table for everything. Also B5:
+# no interpolation or accuracy note, no old caveat line, no repository link.
+DEMO_LAB_SCRIPTS = ["demos/js/explorer.js", "demos/js/explorer-model.js"]
+JS_STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'')
+DEMO_DELAY_SENTENCE = (r"At\s+a\s+fixed\s+signal\s+and\s+background,\s+changing\s+the\s+delay\s+"
+                       r"only\s+shifts\s+the\s+timing\s+distribution\.")
+DEMO_ONE_TABLE_FOR_ALL = re.compile(
+    r"(one|a\s+single|the\s+same)\s+(lookup\s+)?table\s+(for|covers?|serves?)\s+"
+    r"(all|every(thing|\s+(sensor|configuration|dead\s+time|pulse)))", re.I)
+DEMO_NOTES_FORBIDDEN = re.compile(
+    r"interpolat|reduced[\s-]+(grid\s+)?resolution|not\s+a\s+full\s+simulator|"
+    r"precomputed\s+lookup\s+table\s+at|accurate\s+to\s+(within|about)", re.I)
+REPO_LINK = re.compile(r'href\s*=\s*["\'][^"\']*(github\.com|gitlab\.com|bitbucket\.org)', re.I)
+
+
+def _js_strings(path: Path) -> str:
+    src = COMMENT_JS_RE.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
+    return " ".join((m.group(1) or m.group(2) or "") for m in JS_STRING_RE.finditer(src))
+
+
+def check_demo_lab(rep: Report) -> None:
+    path = REPO / DEMO_LAB_PAGE
+    if not path.exists():
+        return                              # check_public_pages reports it
+    source = path.read_text(encoding="utf-8", errors="replace")
+    body = COMMENT_RE.sub(" ", source)
+    text = visible_text(source)
+    scripts = {s: _js_strings(REPO / s) for s in DEMO_LAB_SCRIPTS if (REPO / s).exists()}
+    copy = text + " " + " ".join(scripts.values())
+    # #4: no 85 ns, in the page (comments too) or in a script string
+    for where, hay in [(DEMO_LAB_PAGE, source)] + list(scripts.items()):
+        for m in re.finditer(r"\b85(\s|&nbsp;|\u00a0|\\u00a0)*ns\b", hay):
+            rep.fail(where, "85 ns in the demo lab [#4, guide 0.10]",
+                     re.sub(r"\s+", " ", hay[max(0, m.start() - 40):m.end() + 20]))
+    # #5: no equation
+    for m in re.finditer(r'class\s*=\s*["\'][^"\']*\b' + EQUATION_CONTAINER + r'\b|<math\b|katex|mathjax|\$\$|\\\(',
+                         body, re.I):
+        rep.fail(DEMO_LAB_PAGE, "equation in the demo lab [#5, guide 0.10]", m.group(0))
+    # #8: the delay sentence, conditioned (the per-file pass also fails an
+    # unconditioned "delay only shifts" anywhere)
+    if not re.search(DEMO_DELAY_SENTENCE, text):
+        rep.fail(DEMO_LAB_PAGE, "Delay invariance lead without 'At a fixed signal and background' [#8]",
+                 "guide 0.10's sentence, verbatim, is required")
+    # #1: the sanctioned phrase present, contiguous; never one table for all
+    if not re.search(ONE_TABLE, text):
+        rep.fail(DEMO_LAB_PAGE, "#1 phrase 'one table per sensor configuration' missing [#1]",
+                 "the Delay invariance lead must carry it")
+    for m in DEMO_ONE_TABLE_FOR_ALL.finditer(copy):
+        rep.fail(DEMO_LAB_PAGE, "one table for everything [#1]", m.group(0))
+    # B5: no interpolation / accuracy note, no old caveat, no repository link
+    for m in DEMO_NOTES_FORBIDDEN.finditer(copy):
+        rep.fail(DEMO_LAB_PAGE, "accuracy, interpolation or caveat note in the demo lab [guide 0.10]",
+                 m.group(0))
+    for m in REPO_LINK.finditer(body):
+        rep.fail(DEMO_LAB_PAGE, "repository link in the demo lab [guide 0.10]", m.group(0))
+    rep.info.append("demo lab: no 85 ns, no equation, #8 sentence and #1 phrase present, "
+                    f"no interpolation note or repository link (page + {len(scripts)} script(s))")
 
 
 # stage 10b: zero third-party requests. The only allowed absolute host is the
@@ -1444,6 +1560,7 @@ def main() -> int:
     check_one_table_contiguous(rep)
     check_downstream(rep)
     check_public_pages(rep)
+    check_demo_lab(rep)
     check_third_party(files, rep)
     check_dead_time_sections(rep)
     check_contrast(rep)

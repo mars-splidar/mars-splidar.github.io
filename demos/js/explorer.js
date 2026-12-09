@@ -218,6 +218,8 @@
     var tau = tauOf(st.k);
     setText("ex-rd-shift", "delay " + F.delay(tau) + " ns" + (st.k === 0 ? "" : ", shifted " + (st.k > 0 ? "+" : "\u2212") + F.delay(Math.abs(st.k) * KSTEP) + " ns"));
     setText("ex-rd-same", st.k === 0 ? "" : "unchanged");
+    setText("ex-tv-s", F.sb(st.s)); setText("ex-tv-b", F.sb(st.b)); setText("ex-tv-td", TD[st.td] + " ns");
+    setText("ex-tv-sig", SIGS[st.sig] + " ns"); setText("ex-tv-n", nTxt);
     $("ex-lg-arr").hidden = !inPois.checked;
     $("ex-row-pois").hidden = !inPois.checked;
   }
@@ -286,6 +288,59 @@
     sweep = requestAnimationFrame(step);
   }
 
+  /* ---------------------------------------------------------- the dock (phones: <= 640 px wide, >= 560 px high)
+     The five controls are moved into the dock and back; none is copied, so
+     one control per parameter exists in the DOM at every width. */
+  var dock = $("ex-dock"), dockTabs = $("ex-dock-tabs"), dockCtl = $("ex-dock-ctl"), ctl = $("ex-ctl"), chk = ctl.querySelector(".ex-chk");
+  var tabs = Array.prototype.slice.call(dockTabs.querySelectorAll(".ex-dock__tab"));
+  var items = tabs.map(function (b) { return $("ex-c-" + b.getAttribute("data-param")); });
+  var dockMq = window.matchMedia ? window.matchMedia("(max-width: 640px) and (min-height: 560px)") : null;
+  var docked = false, tabSel = 0;
+  function selectTab(i, focus) {
+    tabSel = i;
+    tabs.forEach(function (b, j) { b.setAttribute("aria-selected", j === i ? "true" : "false"); b.tabIndex = j === i ? 0 : -1; });
+    items.forEach(function (el, j) { el.hidden = j !== i; });
+    if (focus) tabs[i].focus();
+    schedule(ALL);
+  }
+  function dockSpace() {               /* the page clears the dock only while the explorer is shown */
+    var on = docked && !$("demo-0").hidden, de = document.documentElement;
+    de.classList.toggle("has-ex-dock", on);
+    if (on) de.style.setProperty("--ex-dock-h", dock.offsetHeight + "px");
+  }
+  function setDock(on) {
+    if (on === docked) return;
+    docked = on;
+    if (on) {
+      items.forEach(function (el, j) { dockCtl.appendChild(el); el.setAttribute("role", "tabpanel"); el.setAttribute("aria-labelledby", tabs[j].id); });
+      dockTabs.setAttribute("role", "tablist");
+      tabs.forEach(function (b, j) { b.setAttribute("role", "tab"); b.setAttribute("aria-controls", items[j].id); });
+      dock.hidden = false;
+      selectTab(tabSel, false);
+    } else {
+      items.forEach(function (el) { ctl.insertBefore(el, chk); el.removeAttribute("role"); el.removeAttribute("aria-labelledby"); el.hidden = false; });
+      dockTabs.removeAttribute("role");
+      tabs.forEach(function (b) { ["role", "aria-controls", "aria-selected", "tabindex"].forEach(function (a) { b.removeAttribute(a); }); });
+      dock.hidden = true;
+    }
+    dockSpace(); schedule(ALL);
+  }
+  tabs.forEach(function (b, j) {
+    b.addEventListener("click", function () { selectTab(j, false); });
+    b.addEventListener("keydown", function (ev) {
+      var n = tabs.length, k = ev.key === "ArrowRight" ? (j + 1) % n : ev.key === "ArrowLeft" ? (j - 1 + n) % n :
+              ev.key === "Home" ? 0 : ev.key === "End" ? n - 1 : -1;
+      if (k < 0 || !docked) return;
+      ev.preventDefault(); selectTab(k, true);
+    });
+  });
+  if (dockMq) {
+    var onMq = function () { setDock(dockMq.matches); };
+    if (dockMq.addEventListener) dockMq.addEventListener("change", onMq); else dockMq.addListener(onMq);
+    onMq();
+  }
+  document.addEventListener("mars:demo", dockSpace);
+
   /* ---------------------------------------------------------- events */
   inS.addEventListener("input", function () { stopSweep(); st.s = snap(+inS.value, 0, 10.2); st.preset = null; schedule(ALL); });
   inB.addEventListener("input", function () { stopSweep(); st.b = snap(+inB.value, 0.05, 10.2); st.preset = null; schedule(ALL); });
@@ -303,7 +358,7 @@
       want(true); schedule(ALL);
     });
   });
-  window.addEventListener("resize", function () { schedule(ALL); });
+  window.addEventListener("resize", function () { dockSpace(); schedule(ALL); });
 
   /* ---------------------------------------------------------- start: the manifest, then the default table */
   status("loading");

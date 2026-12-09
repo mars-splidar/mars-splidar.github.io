@@ -160,6 +160,21 @@
           </div>
         </div>
         <p class="ex-foot" id="ex-foot">Table computed with 4000 model states.</p>
+
+        <!-- The control dock (phones, guide 0.10 and stage 03-B T5). It holds
+             no control of its own: js/explorer.js moves the five controls
+             above into it while it is shown, and back when it is not. The tab
+             roles are set only while it is shown. -->
+        <div class="ex-dock" id="ex-dock" hidden>
+          <div class="ex-dock__tabs" id="ex-dock-tabs" aria-label="Controls">
+            <button class="ex-dock__tab" type="button" id="ex-tab-s" data-param="s"><span><var>S</var></span> <b id="ex-tv-s"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-b" data-param="b"><span><var>B</var></span> <b id="ex-tv-b"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-td" data-param="td"><span><var>t</var><sub>d</sub></span> <b id="ex-tv-td"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-sig" data-param="sig"><span><var>&sigma;</var><sub>t</sub></span> <b id="ex-tv-sig"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-n" data-param="n"><span><var>N</var></span> <b id="ex-tv-n"></b></button>
+          </div>
+          <div class="ex-dock__ctl" id="ex-dock-ctl"></div>
+        </div>
       </section>
 
       <!-- ---------------- 2. Scene simulator (stage SS) ----------------- -->

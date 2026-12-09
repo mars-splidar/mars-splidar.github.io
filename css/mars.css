@@ -1312,7 +1312,7 @@ img, video { max-width: 100%; height: auto; display: block; }
   display: block;
   margin-top: 0.25rem;
   font-family: var(--font-body);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;              /* 12 px: no text below 12 px (stage 03-B) */
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1350,7 +1350,9 @@ img, video { max-width: 100%; height: auto; display: block; }
   .mars-lab__body { flex-direction: column; }
   .mars-lab__sidebar { flex: 0 0 auto; padding: 0.7rem; }
   .mars-lab__nav { flex-direction: row; flex-wrap: wrap; }
-  .mars-lab__item { width: auto; }
+  .mars-lab__item { width: auto; min-height: 44px; }   /* touch targets >= 44 px (stage 03-B) */
+  .mars-lab__back { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; }
+  .mars-lab__strip { padding-top: 0; padding-bottom: 0; }
 }
 
 /* ==========================================================================

@@ -20,6 +20,7 @@
 #demo-0 h3 { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.005em; }
 #demo-0 h1 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin: 0 0 0.8rem; }
 #demo-0 var { font-family: var(--font-math); font-style: italic; font-size: 1.12em; line-height: 1; }
+#demo-0 sub { font-size: max(12px, 0.8em); line-height: 0; }    /* no text below 12 px */
 #demo-0 button,
 #demo-0 input { font: inherit; }
 
@@ -44,7 +45,7 @@
 .ex-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-weight: 600; font-size: 0.8125rem; }
 .ex-val { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--dark); }
 .ex-sub { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--grey); }
-.ex input[type="range"] { display: block; width: 100%; margin: 0.3rem 0 0; accent-color: var(--aged); height: 22px; }
+#demo-0 input[type="range"] { display: block; width: 100%; margin: 0.3rem 0 0; accent-color: var(--aged); height: 22px; }
 .ex-seg {
   display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin-top: 0.35rem;
   border: 1px solid var(--aged); border-radius: 4px; overflow: hidden; background: #fff;
@@ -133,9 +134,73 @@
   .ex-cv { height: 190px; }
   .ex-card--count .ex-cv { height: 165px; }
 }
-@media (max-width: 640px) {
-  .ex-plots { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 560px) {
   .ex-ctl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- phones (<= 640 px), with the dock or held sideways without it ---- */
+@media (max-width: 640px) {
+  #demo-0 h1 { margin-bottom: 0.6rem; }
+  .ex-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+  .ex-presets__hint { grid-column: 1 / -1; margin: 0; }
+  .ex-chip { min-height: 44px; padding: 0.3rem 0.5rem; }
+  .ex-note { min-height: 5.8em; margin-bottom: 0.7rem; }      /* four lines */
+  .ex { padding: 0.6rem; gap: 0.6rem; }
+  .ex-chk { min-height: 44px; align-items: center; }
+  .ex-chk input { margin: 0; width: 20px; height: 20px; }
+  .ex-card { padding: 0.5rem 0.6rem 0.3rem; }
+  .ex-plots { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }   /* stacked, one vertical scale */
+  .ex-cv,
+  .ex-card--count .ex-cv { height: 150px; }
+  .ex-insight { min-height: 4.35em; }                          /* three lines */
+  .ex-inv { padding: 0.45rem 0.6rem 0.5rem; gap: 0.3rem; }
+  .ex-inv__lead { order: 9; }                                  /* the slider and read-outs first */
+  .ex-inv__ctl { grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.6rem; }
+  .ex-inv__lab { grid-column: 1 / -1; }
+  .ex-inv__ctl input[type="range"] { height: 44px; }
+  .ex-btn { min-height: 44px; }
+  .ex-stat { padding: 0.2rem 0.45rem; line-height: 1.3; }
+  .ex-stat__k { line-height: 1.25; }
+  .ex-legend { gap: 0.1rem 1rem; line-height: 1.3; }
+  #demo-0 input[type="range"] { height: 44px; margin-top: 0; }
+  .ex-tbl { width: 100%; }
+  .ex-tbl th,
+  .ex-tbl td { padding-right: 0.6rem; }
+  .ex-tbl th:first-child,
+  .ex-tbl td:first-child { padding-right: 0.6rem; white-space: normal; }
+}
+
+/* ---- the control dock: fixed to the bottom, above the safe-area inset ---- */
+.ex-dock[hidden] { display: none; }
+.ex-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; gap: 6px;
+  padding: 5px 12px calc(5px + env(safe-area-inset-bottom, 0px));
+  background: #fff; border-top: 1px solid var(--aged);
+  box-shadow: 0 -6px 18px rgba(20, 24, 26, 0.1);
+  font-family: var(--font-ui);
+}
+.ex-dock__ctl { order: -1; height: 56px; }
+.ex-dock__ctl .ex-row { line-height: 1.2; }                     /* the selected control, above the tabs */
+.ex-dock__ctl .ex-ctl__item[hidden] { display: none; }
+.ex-dock__ctl .ex-sub { display: none; }                        /* still the controls' descriptions */
+.ex-dock__ctl input[type="range"] { height: 44px; margin: -4px 0 0; }
+.ex-dock__ctl .ex-seg { margin-top: 0; }
+.ex-dock__ctl .ex-seg button { min-height: 44px; padding: 0; }
+.ex-dock__tabs {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--aged); border-radius: 4px; overflow: hidden;
+}
+.ex-dock__tab {
+  appearance: none; margin: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0;
+  background: #fff; color: var(--dark); min-height: 44px; padding: 2px 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 0.75rem; line-height: 1.2;
+}
+.ex-dock__tab:first-child { border-left: 0; }
+.ex-dock__tab b { font-weight: 600; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.ex-dock__tab[aria-selected="true"] { background: var(--gold); }
+.ex-dock__tab:focus-visible { outline-offset: -3px; }
+html.has-ex-dock { scroll-padding-bottom: calc(var(--ex-dock-h, 130px) + 12px); }
+html.has-ex-dock .mars-lab__main { padding-bottom: calc(var(--ex-dock-h, 130px) + 1.25rem); }
+html.has-ex-dock .ex-ctl { display: block; }                    /* only the Poisson checkbox is left */

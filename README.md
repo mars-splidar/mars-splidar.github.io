@@ -259,6 +259,56 @@ source pixels. Byte equality needs the same encoder: run it with the base
 The old `assets/img/res_*` tiles stay for `/details/` only (the main page no
 longer uses them since v2.3-C; stage 11 decides).
 
+### The explorer tables (stage 03-A)
+
+```bash
+MARS=/path/to/the/package/checkout    # the model, `mars_lidar`; read only, not in this repo
+PY=/path/to/the/python/that/has/it    # on the author's workstation: the `mars` conda env
+
+$PY tools/export_explorer_tables.py --calibrate --mars-repo $MARS   # measurements M1 to M6
+$PY tools/export_explorer_tables.py --mars-repo $MARS               # build: demos/data/tables/
+python3 tools/export_explorer_tables.py --fixtures                  # tools/fixtures/explorer_parity.json
+$PY tools/export_explorer_tables.py --verify --mars-repo $MARS      # verify: M7, M8, from the shipped files
+python3 tools/export_explorer_tables.py --check                     # writes nothing; the gate form
+```
+
+The lookup tables of the demo lab's Single-pixel explorer. Nothing on the site
+requests them yet (stage 03-B builds the page). One file per sensor
+configuration `(t_d, σ_t)`: dead times 15, 30, 45, 60, 75, 90, 105 ns × pulse
+widths 0.2, 2, 5 ns = 21 files in `demos/data/tables/`, 10.03 MB after gzip,
+plus `manifest.json`. Each holds, on a 27 × 28 grid of signal `S` (0 to 10.2)
+and background `B` (0.05 to 10.2) photons per laser cycle, the
+registration-time PMF (250 bins; 1000 for 0.2 ns), `μ` and `σ²`, computed with
+4000 model states. The exposure `N` and the delay are not in the tables: mean
+and variance scale with `N`, and the delay rolls the PMF by whole bins.
+
+`tools/explorer_model.py` (numpy only) is the one definition of the file
+format and of the lookup rule; the page's JavaScript must mirror it and
+reproduce the 371 cases of `tools/fixtures/explorer_parity.json` to 1e-9
+relative. The contract is `WEBSITE_BUILD_STATUS.md` §3.8.
+
+The four modes with `$PY` import the model and need its checkout, which this
+script only reads (no bytecode, no git lock) and never copies. They stop if
+the checkout's `src/` is not the git tree the stage was run on. All
+computation is cached in a work directory outside OneDrive (`--work`); a cold
+run is about 16,000 model evaluations, one hour with two workers (the model is
+memory-bound: more workers do not help). Run the modes in the order above, on
+a committed tree: the manifest records the site commit and the package commit.
+
+`--check` is the **eleventh gate**. It needs numpy only and writes nothing. It
+fails on: a missing, extra, truncated or changed file (byte count and sha256 of
+the gzip bytes and of the inflated payload); a layout, grid, dead-time,
+pulse-width, model, lookup or delay block that is not this script's; a PMF
+that is negative or does not sum to 1 within 1e-4 before the page's
+renormalisation; `μ` or `σ²` not finite and positive or outside its physical
+range; a required validation result that is missing or outside tolerance T; a
+fixture that `explorer_model.py` no longer reproduces; a code-host URL in the
+manifest; `codeUrl` not `null`. One result is printed on every run as
+`REPORTED FAILURE (not gated)`: a rolled PMF equals a recomputation at that
+delay to 4e-11 of the peak, not the 1e-12 stage 03-A asked for, because two
+solutions of the model's eigen-solver (tolerance 1e-8) differ by that much.
+The gate fails if that number leaves the solver's tolerance.
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this
@@ -362,6 +412,10 @@ assets/data/slicer/     the slicer's cubes, delay map and meta.json (v2.1-C)
 tools/build_result_tiles.py  the 20 result tiles (Downstream, Ablation) + provenance, --check gate (v2.3-B)
 assets/img/res/         the result tiles, both SBRs, both maps (v2.3-B)
 tools/details_move_diff.py  proves /details/ is v1's bands verbatim (stage 07)
+tools/explorer_model.py  the explorer's table format and lookup rule, numpy only (03-A)
+tools/export_explorer_tables.py  calibrate / export / --fixtures / --verify / --check gate (03-A)
+tools/fixtures/explorer_parity.json  371 cases the explorer's JavaScript must reproduce (03-A)
+demos/data/tables/      the explorer's 21 lookup tables + manifest.json (03-A)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -821,3 +875,20 @@ Each build stage appends one line here.
   load; all ten gates; Chrome and Firefox at thirteen widths on both pages;
   Lighthouse. Merged into `main` (`--no-ff`) and tagged `v2.4`. Review pack
   and the author's v2.4 phone checklist: `build_instructions/review/v24B/`.
+- **Stage 03-A — lookup tables for the Single-pixel explorer (2026-12-09).**
+  On branch `demo-lab-dev`, not pushed. No page changes: `/demos/` still says
+  coming soon and nothing requests the new files. Calibrated on the author's
+  workstation against the paper's stored predictions (700 points, all inside
+  tolerance T at 4000 model states), the paper's atlas, the package's
+  reference simulator and a 2×-finer model; exported 21 tables (10.03 MB) and
+  their manifest into `demos/data/tables/`; wrote the lookup rule once in
+  numpy (`tools/explorer_model.py`) and 371 parity fixtures for 03-B's
+  JavaScript. Three changes to the plan, each measured and approved by the
+  author: the timing PMF is mixed with the bilinear weights times each
+  corner's `1/μ` (plain bilinear was up to 16.5 % of the peak off near
+  `S` = 0); grid lines 0.95 on `S` and `B` and `B` = 0.07, 0.14 were added;
+  the encoder keeps the decoded sum (plain rounding left one table 1.1e-4
+  from 1). The 5 ns pulse's delay range is 20.8 to 79.2 ns. New gate
+  `tools/export_explorer_tables.py --check`, the eleventh; it prints one
+  reported failure outside T (the 1e-12 roll bound). Review pack:
+  `build_instructions/review/03A/`.

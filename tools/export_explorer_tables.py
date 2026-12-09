@@ -849,7 +849,9 @@ def build_manifest(pkg: dict, entries: list[dict], validation: dict) -> dict:
                       "python": pkg["python"], "numpy": pkg["numpy"], "scipy": pkg["scipy"]},
         "model": {"t_r_ns": T_R, "tau_ref_ns": TAU_REF, "model_bins": MODEL_BINS, "cutoff": CUTOFF, "rank": RANK},
         "grids": {"td_ns": list(TD_NS), "sigma_t_ns": list(SIGMA_T_NS), "S": list(S_GRID), "B": list(B_GRID)},
-        "encoding": {"pmf": "uint16 = round(65535 * sqrt(p / p_max)); decode p = p_max * (u / 65535)^2, then divide by the sum",
+        "encoding": {"pmf": "uint16 = floor or ceiling of 65535 * sqrt(p / p_max), whichever keeps the running sum of the "
+                             "decoded values closest to the running sum of p along the bins; "
+                             "decode p = p_max * (u / 65535)^2, then divide by the sum",
                      "container": "gzip level 9, mtime 0; little-endian, C order, every section at a multiple of 8 bytes"},
         "lookup": dict(LOOKUP_BLOCK),
         "delay": {"step_ns": DELAY_STEP_NS, "range_ns": {f"{k:g}": list(v) for k, v in DELAY_RANGE_NS.items()}},

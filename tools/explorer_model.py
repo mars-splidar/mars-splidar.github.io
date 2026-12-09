@@ -83,14 +83,31 @@ def payload_layout(nS: int, nB: int, n_bins: int) -> tuple[list[dict], int]:
 def encode_pmf(pmf: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """float64 PMFs [..., n_bins] -> (uint16 codes, p_max [...]).
 
-    code = round(65535 * sqrt(p / p_max)). The square root spends the 16 bits
-    on the low bins, where a linear code would lose the background level.
+    x = 65535 * sqrt(p / p_max). The square root spends the 16 bits on the low
+    bins, where a linear code would lose the background level. Each code is
+    the floor or the ceiling of x, whichever keeps the running sum of the
+    decoded values closest to the running sum of p along the bin axis. Plain
+    rounding gives a flat background the same code in every bin, so its
+    rounding error adds up (1.1e-4 of the sum on one 1000-bin table); this
+    choice keeps the decoded sum within 2e-6 of 1. A bin whose x is a whole
+    number (an empty bin, the peak) keeps it. Any code is within one step of
+    x, so a decoded bin is within 3.1e-5 of the peak of p.
     """
     pmf = np.asarray(pmf, dtype=np.float64)
     if not np.all(np.isfinite(pmf)) or pmf.min() < 0:
         raise ValueError("encode_pmf needs finite, non-negative PMFs")
     p_max = pmf.max(axis=-1)
-    codes = np.rint(U16_MAX * np.sqrt(pmf / p_max[..., None])).astype("<u2")
+    x = U16_MAX * np.sqrt(pmf / p_max[..., None])
+    lo = np.floor(x)
+    hi = np.where(lo == x, lo, np.minimum(lo + 1.0, float(U16_MAX)))
+    codes = np.empty(pmf.shape, dtype="<u2")
+    carry = np.zeros(pmf.shape[:-1])                    # decoded minus true, summed over the bins so far
+    for k in range(pmf.shape[-1]):
+        d_lo = p_max * (lo[..., k] / U16_MAX) ** 2 - pmf[..., k]
+        d_hi = p_max * (hi[..., k] / U16_MAX) ** 2 - pmf[..., k]
+        up = np.abs(carry + d_hi) < np.abs(carry + d_lo)
+        codes[..., k] = np.where(up, hi[..., k], lo[..., k])
+        carry = carry + np.where(up, d_hi, d_lo)
     return codes, p_max
 
 

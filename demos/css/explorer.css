@@ -117,7 +117,14 @@
 .ex-card h2,
 .ex-inv h2 { margin: 0; font-size: 0.875rem; }
 .ex-card__sub { margin: 0.05rem 0 0.35rem; font-size: 0.75rem; color: var(--grey); }
-.ex-plots { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 0.4rem 0.8rem; }
+/* 03-C (D1): the detail plot's axis title, "Time relative to the delay (ns)", is
+   160 px wide (12 px Plex; 159 px in the fallback) and centred on its plot area,
+   18 px right of the canvas centre, so it needs a canvas of 196 px. The detail
+   column never goes below 204 px: where 1fr would be narrower (viewports 641 to
+   about 880 and 1040 to about 1180 px) the whole-period plot gives up the
+   difference. Elsewhere, 1280 px among them, the split is the concept's 1.9 : 1.
+   Phones stack the plots (below). */
+.ex-plots { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(204px, 1fr); gap: 0.4rem 0.8rem; }
 .ex-plots h3 { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--grey); }
 .ex-cv { display: block; width: 100%; height: 215px; }
 .ex-card--count .ex-cv { height: 185px; }

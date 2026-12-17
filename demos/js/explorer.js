@@ -211,6 +211,10 @@
       txt = right ? txt + "  \u2192" : "\u2190  " + txt;
       ctx.font = "500 12px " + FONT;
       var bwid = Math.ceil(ctx.measureText(txt).width) + 12, bx = right ? L + W - bwid - 8 : L + 8, by = Tp + 8;
+      /* 03-C: the box never covers the y-axis labels. At 320 px a long label
+         (N near 100,000) is wider than the plot area: the box then starts just
+         inside the frame and runs into the right margin, inside the canvas. */
+      bx = Math.max(bx, L + 2);
       ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, bwid, 20); ctx.setLineDash(DASH); ctx.strokeStyle = C.red; ctx.lineWidth = 1.2; ctx.strokeRect(bx + 0.5, by + 0.5, bwid, 20); ctx.setLineDash([]);
       ctx.fillStyle = C.red; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, bx + 6, by + 10.5);
     }

@@ -11,7 +11,7 @@ checkout is read only: this script writes nothing there (no bytecode, no git
 lock). --check needs numpy only, not the package.
 
     MARS=/path/to/the/package/checkout            # read only
-    PY=/home/weijianz399/anaconda3/envs/mars/bin/python
+    PY=/path/to/a/python/with/mars_lidar/installed   # by absolute path
 
     $PY tools/export_explorer_tables.py --calibrate --mars-repo $MARS   # M1 to M6
     $PY tools/export_explorer_tables.py --mars-repo $MARS               # the 21 tables + manifest

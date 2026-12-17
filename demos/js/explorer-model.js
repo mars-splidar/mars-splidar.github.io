@@ -310,6 +310,21 @@
     cycles: function (n) { return Math.round(n).toLocaleString("en-US"); }  /* N */
   };
 
+  /* The sentence under the timing plots (guide 0.10), from timingSummary's
+     result, as the page shows it: the numbers in <b>. The page strips the tags
+     for its live region; the parity gate checks the twelve example sentences.
+     (Moved here from demos/js/explorer.js in 03-C, unchanged, so that the gate
+     tests the page's own template.) */
+  function timingSentence(sm, sigmaT) {
+    var txt = "Registered: <b>" + fmt.share(sm.share) + " %</b> of the arriving photons.";
+    if (sm.showPeak) {
+      var ps = fmt.peakShift(sm.earlier, sigmaT);
+      txt += " Registered peak: <b>" + fmt.peakShare(sm.peakShare) + " %</b> of the arrival peak's height";
+      txt += ps.dir === "same" ? ", at the same time." : ", <b>" + ps.text + " ns</b> " + ps.dir + ".";
+    }
+    return txt;
+  }
+
   return {
     T_R_NS: T_R_NS, TAU_REF_NS: TAU_REF_NS, U16_MAX: U16_MAX, FORMAT_VERSION: FORMAT_VERSION,
     tableFilename: tableFilename, manifestEntry: manifestEntry, delayRange: delayRange,
@@ -318,6 +333,6 @@
     rint: rint, shiftBins: shiftBins, shift: shift, registeredDensity: registeredDensity,
     countStats: countStats, poissonStats: poissonStats, arrivalDensity: arrivalDensity,
     curveSummary: curveSummary, explorerState: explorerState, timingSummary: timingSummary,
-    fmt: fmt
+    timingSentence: timingSentence, fmt: fmt
   };
 });

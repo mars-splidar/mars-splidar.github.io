@@ -15,7 +15,12 @@
  *   - mu, sigma2, mean, var, poisson_mean, and each curve's max, sum_sq and
  *     first_moment within 1e-9 relative; shift_bins exactly; max_bin exactly
  *     where max_unique is true, and max_unique itself equal;
- *   - the displayed-precision cases of the stage document (T4).
+ *   - the displayed-precision cases of the stage document (T4), and since
+ *     03-C every other format rule (poisson, share, peakShare, peakShift, sb,
+ *     delay, cycles);
+ *   - since 03-C: the sentence under the timing plots for the four examples at
+ *     the three pulse widths, built with the page's own calls and its template
+ *     (timingSentence), against the twelve texts of stage 03-C's document.
  *
  * It prints the largest relative difference per field and exits 1 on any
  * failure.
@@ -45,8 +50,63 @@ var FORMAT_CASES = [
   ["variance", 811.06, "810"], ["variance", 2712.03, "2,700"],
   ["mu", 85.9276, "85.9"], ["mu", 100.009, "100"], ["mu", 319.327, "319"],
   ["sigma2", 123.0746, "120"], ["sigma2", 0.911, "0.91"], ["sigma2", 62545.25, "63,000"],
-  ["share", 11.19, "11"], ["share", 7.13, "7.1"], ["share", 78.29, "78"]
+  ["share", 11.19, "11"], ["share", 7.13, "7.1"], ["share", 78.29, "78"],
+  /* 03-C (G1): the other format rules of status 3.8 and guide 0.10. 10400 and
+     101.98 are the stage document's; 96.95 and 128.06 (the Poisson SDs of the
+     Strong return and Bright examples, sqrt(9400) and sqrt(16400)) are the ones
+     that tell three significant digits from four. */
+  ["poisson", 10400, "10,400"], ["poisson", 101.98, "102"], ["poisson", 96.954, "97"], ["poisson", 128.06, "128"],
+  ["share", 9.96, "10"], ["share", 9.94, "9.9"],
+  ["peakShare", 52.6, "53"], ["peakShare", 158.4, "158"],
+  ["sb", 2.2, "2.20"], ["sb", 0, "0.00"], ["sb", 0.05, "0.05"], ["sb", 10.2, "10.20"],
+  ["delay", 50, "50.0"], ["delay", 20.8, "20.8"], ["delay", 79.2, "79.2"], ["delay", 90, "90.0"], ["delay", 0.4, "0.4"],
+  ["cycles", 200, "200"], ["cycles", 1000, "1,000"], ["cycles", 100000, "100,000"]
 ];
+
+/* 03-C (G1): fmt.peakShift(earlier, sigma_t) -> { dir, text }: one decimal at
+   2 and 5 ns, two at 0.2 ns; "same" when it rounds to zero; "later" when the
+   registered peak comes after the delay */
+var PEAKSHIFT_CASES = [
+  [1.43, 2, "earlier", "1.4"], [3.78, 5, "earlier", "3.8"], [0.137, 0.2, "earlier", "0.14"],
+  [0.04, 2, "same", ""], [-0.03, 5, "same", ""], [0.004, 0.2, "same", ""],
+  [-0.6, 2, "later", "0.6"], [-0.25, 0.2, "later", "0.25"]
+];
+
+/* 03-C (G1): the sentence under the timing plots for the four examples
+   (t_d 75 ns, N 1000, delay 50 ns) at the three pulse widths, built as
+   demos/js/explorer.js render() builds it: lookup, countStats, poissonStats,
+   registeredDensity, arrivalDensity, timingSummary with the window half-width
+   of that pulse, then timingSentence, the page's template, with the tags
+   stripped as the page does for its live region. The twelve texts were computed
+   three times independently (03-B's oracle from tools/explorer_model.py, the
+   page, the 03-B planning session's own decoder): stage 03-C's document, T1. */
+var HALF_NS = { "0.2": 3, "2": 12, "5": 25 };    /* explorer.js HALF, by pulse width */
+var EXAMPLES = [
+  ["Pile-up", 2.2, 8.2, {
+    "2": "Registered: 11 % of the arriving photons. Registered peak: 53 % of the arrival peak's height, 1.4 ns earlier.",
+    "0.2": "Registered: 11 % of the arriving photons. Registered peak: 50 % of the arrival peak's height, 0.14 ns earlier.",
+    "5": "Registered: 11 % of the arriving photons. Registered peak: 57 % of the arrival peak's height, 3.8 ns earlier." }],
+  ["Strong return", 9.2, 0.2, {
+    "2": "Registered: 11 % of the arriving photons. Registered peak: 158 % of the arrival peak's height, 2.8 ns earlier.",
+    "0.2": "Registered: 11 % of the arriving photons. Registered peak: 155 % of the arrival peak's height, 0.28 ns earlier.",
+    "5": "Registered: 11 % of the arriving photons. Registered peak: 160 % of the arrival peak's height, 7.0 ns earlier." }],
+  ["Bright", 8.2, 8.2, {
+    "2": "Registered: 7.1 % of the arriving photons. Registered peak: 34 % of the arrival peak's height, 2.6 ns earlier.",
+    "0.2": "Registered: 7.1 % of the arriving photons. Registered peak: 32 % of the arrival peak's height, 0.27 ns earlier.",
+    "5": "Registered: 7.2 % of the arriving photons. Registered peak: 37 % of the arrival peak's height, 7.0 ns earlier." }],
+  ["Low flux", 0.2, 0.2, {
+    "2": "Registered: 78 % of the arriving photons.",
+    "0.2": "Registered: 78 % of the arriving photons.",
+    "5": "Registered: 78 % of the arriving photons." }]
+];
+/* the template's two other endings, from a made-up summary */
+var TEMPLATE_CASES = [
+  [{ share: 50, showPeak: true, peakShare: 80, earlier: 0.02 }, 2,
+   "Registered: 50 % of the arriving photons. Registered peak: 80 % of the arrival peak's height, at the same time."],
+  [{ share: 50, showPeak: true, peakShare: 80, earlier: -0.61 }, 2,
+   "Registered: 50 % of the arriving photons. Registered peak: 80 % of the arrival peak's height, 0.6 ns later."]
+];
+function plain(html) { return html.replace(/<[^>]+>/g, ""); }
 
 var fails = [], nChecks = 0;
 function ok(cond, text) { nChecks++; if (!cond) fails.push(text); return cond; }
@@ -144,7 +204,34 @@ async function main() {
     nFmt++;
     ok(got === fc[2], "format " + fc[0] + "(" + fc[1] + ") = " + JSON.stringify(got) + ", expected " + JSON.stringify(fc[2]));
   });
-  console.log("  displayed precision: " + nFmt + " cases of the stage document (mean, variance, mu, sigma^2, share)");
+  PEAKSHIFT_CASES.forEach(function (pc) {
+    var got = M.fmt.peakShift(pc[0], pc[1]);
+    nFmt++;
+    ok(got.dir === pc[2] && got.text === pc[3], "format peakShift(" + pc[0] + ", " + pc[1] + ") = " + JSON.stringify(got) +
+       ", expected " + JSON.stringify({ dir: pc[2], text: pc[3] }));
+  });
+  console.log("  displayed precision: " + nFmt + " cases (mean, variance, mu, sigma^2, share, poisson, peakShare, peakShift, sb, delay, cycles)");
+
+  /* the timing sentence of the four examples, as the page builds it (03-C, G1) */
+  var nSent = 0;
+  EXAMPLES.forEach(function (ex) {
+    ["2", "0.2", "5"].forEach(function (sg) {
+      var t = tables["75/" + Number(sg)], S = ex[1], B = ex[2], N = 1000, tau = 50, got;
+      nSent++;
+      if (!t) { ok(false, "sentence " + ex[0] + " " + sg + " ns: no table"); return; }
+      var q = M.lookup(t, S, B), c = M.countStats(q.mu, q.sigma2, N, t.tr), pm = M.poissonStats(S, B, N).mean;
+      var reg = M.registeredDensity(t, q.pmf, tau), arr = M.arrivalDensity(t, S, B, tau);
+      var sm = M.timingSummary(t, reg, arr, tau, HALF_NS[sg], S, c.mean, pm);
+      got = plain(M.timingSentence(sm, Number(sg)));
+      ok(got === ex[3][sg], "sentence " + ex[0] + ", " + sg + " ns: " + JSON.stringify(got) + ", expected " + JSON.stringify(ex[3][sg]));
+    });
+  });
+  TEMPLATE_CASES.forEach(function (tc) {
+    var got = plain(M.timingSentence(tc[0], tc[1]));
+    nSent++;
+    ok(got === tc[2], "sentence template " + JSON.stringify(tc[0]) + ": " + JSON.stringify(got) + ", expected " + JSON.stringify(tc[2]));
+  });
+  console.log("  timing sentence: the 4 examples at 0.2, 2, 5 ns (12, stage 03-C T1) and 2 template endings, " + nSent + " cases");
 
   if (fails.length) {
     fails.forEach(function (f) { console.log("FAIL: " + f); });

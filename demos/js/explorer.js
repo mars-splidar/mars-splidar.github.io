@@ -283,12 +283,7 @@
     setHTML("ex-rd-mu", "<var>&mu;</var> = " + F.mu(q.mu) + " ns, <var>&sigma;</var>&sup2; = " + F.sigma2(q.sigma2) + " ns&sup2;");
     if (f & COUNT) drawCount(c.mean, c.variance, pm, showArr);
     var sm = M.timingSummary(t, reg, arr, tau, half, S, c.mean, pm);
-    var txt = "Registered: <b>" + F.share(sm.share) + " %</b> of the arriving photons.";
-    if (sm.showPeak) {
-      var ps = F.peakShift(sm.earlier, SIGS[st.sig]);
-      txt += " Registered peak: <b>" + F.peakShare(sm.peakShare) + " %</b> of the arrival peak's height";
-      txt += ps.dir === "same" ? ", at the same time." : ", <b>" + ps.text + " ns</b> " + ps.dir + ".";
-    }
+    var txt = M.timingSentence(sm, SIGS[st.sig]);   /* the template lives in the model file, where the gate tests it */
     setHTML("ex-insight", txt);
     var said = txt.replace(/<[^>]+>/g, "") + " MaRS, with dead time: mean " + F.mean(c.mean) + ", variance " + F.variance(c.variance) + "." +
                (showArr ? " Poisson, no dead time: mean " + F.poisson(pm) + ", variance " + F.poisson(pm) + "." : "");

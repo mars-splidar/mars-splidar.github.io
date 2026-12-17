@@ -185,14 +185,24 @@
       if (pois) { pois[i] = Math.exp(k * Math.log(pm) - pm - lgamma(k + 1)); ymax = Math.max(ymax, pois[i]); } }
     ymax *= 1.12;
     var X = function (c) { return L + (c - (lo - 0.5)) / n * W; }, Y = function (p) { return Tp + H - p / ymax * H; }, yt = ticks(0, ymax, 4);
-    var xfmt = function (x) { return F.fixed(x, 0); }, xt = ticks(lo, hi, W < 320 ? 4 : 6).filter(function (x) { return x === Math.round(x); });
-    /* 03-C (D2): a tick label stays centred on its tick and inside the canvas.
-       If the last one would cross the right edge, the plot area is narrowed
-       just enough for it (by a few px, and only in those states). */
-    if (xt.length) {
-      ctx.font = "12px " + FONT;
-      var xl = xt[xt.length - 1], fl = (xl - (lo - 0.5)) / n, wl = ctx.measureText(xfmt(xl)).width;
-      W = Math.min(W, (g.w - 1 - wl / 2 - L) / fl);
+    var xfmt = function (x) { return F.fixed(x, 0); }, nt = W < 320 ? 4 : 6, W0 = W, xt, mw;
+    ctx.font = "12px " + FONT;                    /* the tick labels' font, to measure them */
+    for (;;) {
+      xt = ticks(lo, hi, nt).filter(function (x) { return x === Math.round(x); });
+      W = W0;
+      /* 03-C (D2): a tick label stays centred on its tick and inside the canvas.
+         If the last one would cross the right edge, the plot area is narrowed
+         just enough for it (by a few px, and only in those states). */
+      if (xt.length) {
+        var xl = xt[xt.length - 1], fl = (xl - (lo - 0.5)) / n, wl = ctx.measureText(xfmt(xl)).width;
+        W = Math.min(W0, (g.w - 1 - wl / 2 - L) / fl);
+      }
+      /* 03-C: no two labels overlap. Six- and seven-digit counts (N up to
+         100,000) are 40 to 46 px wide; ask for fewer ticks until neighbouring
+         labels are at least 8 px apart. */
+      mw = 0; xt.forEach(function (x) { mw = Math.max(mw, ctx.measureText(xfmt(x)).width); });
+      if (xt.length < 2 || nt <= 2 || (xt[1] - xt[0]) / n * W >= mw + 8) break;
+      nt--;
     }
     frame(ctx, L, Tp, W, H, xt, yt, X, Y, xfmt, tickFmt(yt), "Registrations per exposure");
     curves(ctx, X, Y, mars, pois, !!pois, lo - 0.5, 1, 0, n - 1, L, Tp, W, H);

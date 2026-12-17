@@ -21,13 +21,14 @@ vanilla-JS modules. No build step, no framework, no bundler.
 Three pages (v2, `v2.0`, 2026-10-23; one 960 px column since `v2.1`, 2026-10-27;
 demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
-zoom rows since `v2.4`, 2026-10-31):
+zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
+`v3.0`, 2026-12-17):
 
 | Path | What it is |
 |---|---|
 | `index.html` | The lean main page, demo first (v2.2, v2.3, v2.4): the compact hero with the teaser, the cube slicer with preset notes, *In short* with the paper's Fig. 1 top half and its caption, then Accuracy, Efficiency (an animated schematic), Downstream (Poisson- vs MaRS-trained, SBR 0.6 and SBR 1.0, two independent sliders) and the count-model ablation (two-panel chart, then per SBR a row of originals and a row of 2× zooms), the film inline, Go deeper, BibTeX |
 | `details/index.html` | Method and full results: v1's seven technical bands, moved verbatim |
-| `demos/index.html` | The demo lab (stage 03-B): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
+| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
 
 **v2.3 in one paragraph (live 2026-10-30, tag `v2.3`).** The teaser keeps
 only its guide (two lines at ≥ 900 px). The slicer presets carry hints (*Try
@@ -57,6 +58,14 @@ window), the label *2× zoom of the box*, then a row of the four 2× zooms (the
 ground truth's included) under them; on phones each method is one row,
 original | zoom. Each tile is fetched once. Budgets: 605/605 prose words,
 8/9 media.
+
+**v3.0 in one paragraph (2026-12-17, tag `v3.0`; built by 03-A and 03-B,
+reviewed and merged by 03-C).** Guide §0.10: the demo lab is live. `/demos/`
+holds the *Single-pixel explorer*, which draws the registered timing
+distribution and the count distribution of one SPAD pixel from 21 lookup
+tables (one per dead time and pulse width, fetched one at a time), and the
+*Scene simulator*, coming soon. `/` links to it from the nav, the Accuracy
+module and *Go deeper*; `/details/` is unchanged. Twelve gates.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -1025,3 +1034,18 @@ Each build stage appends one line here.
   prose limit is re-pinned at 621. 03-A's `--check` no longer prints a
   reported failure: the author restated M6's roll bound as the eigen-solver's
   tolerance, 1e-8. Review pack: `build_instructions/review/03B/`.
+- **Stage 03-C — independent review, merge and launch (2026-12-17), `v3.0`.**
+  A session that built none of the demo lab re-measured it. Fixed: the
+  *Around the delay* axis title, cut at widths from 641 to 1151 px and on a
+  phone held sideways (the detail plot is now at least 204 px wide), the
+  count plot's last tick label past the canvas, overlapping count tick labels at six- and seven-digit counts, and
+  the Poisson box over the y-axis labels at 320 px; the twelfth gate now
+  also tests every format rule and the timing sentence. Checked with code of
+  its own: the 12 example states against the package directly, 50 off-grid
+  settings against `tools/explorer_model.py`, delay invariance at 30
+  settings over their whole delay range (5,490 steps), the copy against guide §0.10, all twelve gates and
+  eight mutations of its own, Chrome, Firefox and WebKit (the phone dock and
+  the table loading included), `/` against `v2.4` (only the three links) and
+  `/details/` pixel-identical. Merged into `main` (`--no-ff`) and tagged
+  `v3.0`. Review pack and the author's phone checklist:
+  `build_instructions/review/03C/`.

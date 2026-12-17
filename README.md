@@ -272,8 +272,8 @@ $PY tools/export_explorer_tables.py --verify --mars-repo $MARS      # verify: M7
 python3 tools/export_explorer_tables.py --check                     # writes nothing; the gate form
 ```
 
-The lookup tables of the demo lab's Single-pixel explorer. Nothing on the site
-requests them yet (stage 03-B builds the page). One file per sensor
+The lookup tables of the demo lab's Single-pixel explorer; `/demos/` fetches
+them one at a time (stage 03-B), and nothing else requests them. One file per sensor
 configuration `(t_d, σ_t)`: dead times 15, 30, 45, 60, 75, 90, 105 ns × pulse
 widths 0.2, 2, 5 ns = 21 files in `demos/data/tables/`, 10.03 MB after gzip,
 plus `manifest.json`. Each holds, on a 27 × 28 grid of signal `S` (0 to 10.2)
@@ -294,6 +294,15 @@ computation is cached in a work directory outside OneDrive (`--work`); a cold
 run is about 16,000 model evaluations, one hour with two workers (the model is
 memory-bound: more workers do not help). Run the modes in the order above, on
 a committed tree: the manifest records the site commit and the package commit.
+
+**The package commit in the manifest.** `package_commit` is `a3acf6e`, the
+checkout's HEAD when stage 03-A exported the tables. The package is not
+released and its HEAD has moved since (`ca3ab6e` at stage 03-B, `368259c` at
+stage 03-C), each time with the same `src/`: its git tree was **`90558e9`** at
+export time and at every later check (03-A's acceptance, 03-B, 03-C). The
+tables are computed from `src/` alone. The manifest is refreshed, by running
+the export again, when the package is released (the day `codeUrl` changes);
+until then it keeps `a3acf6e` (the author's decision of 2026-12-09).
 
 `--check` is the **eleventh gate**. It needs numpy only and writes nothing. It
 fails on: a missing, extra, truncated or changed file (byte count and sha256 of
@@ -397,8 +406,17 @@ loads, and through that file's own inflate and decoder reads the 21 tables
 tables, and every case is reproduced: `μ`, `σ²`, mean, variance, Poisson mean
 and each curve's maximum, sum of squares and first moment within 1e-9
 relative, the roll's whole bins exactly, the peak bin exactly where it is
-unique. It also checks the displayed-precision cases of the stage document.
-It prints the largest difference per field and exits 1 on any failure.
+unique. It also checks the displayed precision: since stage 03-C every format
+rule of `fmt` (mean, variance, `μ`, `σ²`, Poisson, the two shares, the peak
+shift at each pulse width with its *at the same time* and *later* cases, `S`
+and `B`, the delay, `N`; 48 cases), and the sentence under the timing plots
+for the four examples at 0.2, 2 and 5 ns: built with the page's own calls and
+its template (`timingSentence`, which 03-C moved, unchanged, from
+`explorer.js` into the model file) and compared with the twelve texts of stage
+03-C's document. It prints the largest difference per field and exits 1 on any
+failure. The seven mutations that 03-B's acceptance found it blind to
+(`build_instructions/review/03B/acceptance/mymut.py`, B1 to B7) now make it
+exit 1.
 
 ### The hero teaser (stages 08, 09b)
 

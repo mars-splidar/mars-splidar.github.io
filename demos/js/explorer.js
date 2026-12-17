@@ -185,7 +185,16 @@
       if (pois) { pois[i] = Math.exp(k * Math.log(pm) - pm - lgamma(k + 1)); ymax = Math.max(ymax, pois[i]); } }
     ymax *= 1.12;
     var X = function (c) { return L + (c - (lo - 0.5)) / n * W; }, Y = function (p) { return Tp + H - p / ymax * H; }, yt = ticks(0, ymax, 4);
-    frame(ctx, L, Tp, W, H, ticks(lo, hi, W < 320 ? 4 : 6).filter(function (x) { return x === Math.round(x); }), yt, X, Y, function (x) { return F.fixed(x, 0); }, tickFmt(yt), "Registrations per exposure");
+    var xfmt = function (x) { return F.fixed(x, 0); }, xt = ticks(lo, hi, W < 320 ? 4 : 6).filter(function (x) { return x === Math.round(x); });
+    /* 03-C (D2): a tick label stays centred on its tick and inside the canvas.
+       If the last one would cross the right edge, the plot area is narrowed
+       just enough for it (by a few px, and only in those states). */
+    if (xt.length) {
+      ctx.font = "12px " + FONT;
+      var xl = xt[xt.length - 1], fl = (xl - (lo - 0.5)) / n, wl = ctx.measureText(xfmt(xl)).width;
+      W = Math.min(W, (g.w - 1 - wl / 2 - L) / fl);
+    }
+    frame(ctx, L, Tp, W, H, xt, yt, X, Y, xfmt, tickFmt(yt), "Registrations per exposure");
     curves(ctx, X, Y, mars, pois, !!pois, lo - 0.5, 1, 0, n - 1, L, Tp, W, H);
     if (showP && !pIn) {               /* the Poisson distribution is off the plot: say where it is */
       var right = pm > m, txt = "Poisson: " + F.poisson(pm) + " \u00b1 " + F.poisson(sdp);

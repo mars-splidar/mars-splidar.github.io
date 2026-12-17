@@ -164,8 +164,7 @@
 .mars-card,
 .mars-eq,
 .mars-media__frame,
-.mars-lab__caveat,
-#playground-root {
+#explorer-root {
   --aged-fg: var(--aged-text);
 }
 
@@ -331,6 +330,32 @@ img, video { max-width: 100%; height: auto; display: block; }
 }
 .mars-nav__pill:hover { background: #ddcaa8; color: var(--ink); }
 
+/* Stage 03-B (guide 0.10): Details as an OUTLINED pill (gold text on INK,
+   --ink-accent), and the filled gold Demo lab pill at the right end. */
+.mars-nav__pill--ghost {
+  background: transparent;
+  color: var(--ink-accent);
+  box-shadow: inset 0 0 0 1px #6b5f47;
+}
+.mars-nav__pill--ghost:hover { background: var(--ink-soft); color: #e2d3b6; }
+.mars-nav__lab { margin-left: 0.35rem; gap: 0.5rem; }
+.mars-nav__lab-hint {
+  font-weight: 400;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(20, 24, 26, 0.35);
+}
+@media (max-width: 919.98px) { .mars-nav__lab-hint { display: none; } }
+.mars-nav.is-tight .mars-nav__lab-hint { display: none; }
+/* With the pill AFTER the anchors, a crowded bar would let the anchors
+   (min-width: 0) slide under the pill without overflowing the bar, and
+   js/mars-nav.js would never see it. So on `/` (only its burger carries
+   the modifier) the anchors do not shrink until the nav is tight: crowding
+   then overflows the bar, fitNav adds .is-tight, the hint hides and the
+   anchors scroll. */
+@media (min-width: 741px) {
+  .mars-nav:not(.is-tight) .mars-nav__burger--lab ~ .mars-nav__links { flex-shrink: 0; }
+}
+
 .mars-nav__burger {
   display: none;
   margin-left: auto;
@@ -422,6 +447,11 @@ img, video { max-width: 100%; height: auto; display: block; }
   .mars-nav__divider { display: none; }
   .mars-nav__pill { align-self: flex-start; margin-top: 0.5rem; }
   .mars-nav__inner { position: relative; }
+  /* Stage 03-B: the Demo lab pill stays on the bar, left of the menu
+     button. Only `/` has the pill, and only its burger carries the
+     modifier, so /details/ keeps its burger at margin-left: auto. */
+  .mars-nav__lab { align-self: center; margin: 0 0 0 auto; order: 2; }
+  .mars-nav__burger--lab { order: 3; margin-left: 0.5rem; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1313,7 +1343,7 @@ img, video { max-width: 100%; height: auto; display: block; }
   display: block;
   margin-top: 0.25rem;
   font-family: var(--font-body);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;              /* 12 px: no text below 12 px (stage 03-B) */
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1333,16 +1363,6 @@ img, video { max-width: 100%; height: auto; display: block; }
   margin: 0 0 0.35rem;
 }
 
-.mars-lab__caveat {
-  margin: 0 0 1.25rem;
-  padding: 0.7rem 1rem;
-  background: var(--mint);
-  border-left: 4px solid var(--aged);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  font-size: 0.9375rem;
-  color: var(--dark);
-}
-
 .mars-lab__status {
   display: inline-block;
   font-family: var(--font-head);
@@ -1357,25 +1377,13 @@ img, video { max-width: 100%; height: auto; display: block; }
 .mars-lab__status.is-live { background: var(--gold); color: var(--ink); }
 .mars-lab__status.is-soon { background: #e6e8e7; color: var(--grey); }
 
-#playground-root {
-  min-height: 320px;
-  border: 1.5px dashed #c9b998;
-  border-radius: var(--radius);
-  background: var(--mint);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--aged-fg);
-  font-family: var(--font-head);
-  font-size: 0.875rem;
-}
-
 @media (max-width: 700px) {
   .mars-lab__body { flex-direction: column; }
   .mars-lab__sidebar { flex: 0 0 auto; padding: 0.7rem; }
   .mars-lab__nav { flex-direction: row; flex-wrap: wrap; }
-  .mars-lab__item { width: auto; }
+  .mars-lab__item { width: auto; min-height: 44px; }   /* touch targets >= 44 px (stage 03-B) */
+  .mars-lab__back { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; }
+  .mars-lab__strip { padding-top: 0; padding-bottom: 0; }
 }
 
 /* ==========================================================================
@@ -1568,6 +1576,11 @@ img, video { max-width: 100%; height: auto; display: block; }
   margin-top: 0.55rem;
   font-size: 0.8125rem;
   color: var(--grey);            /* 6.65:1 on PAPER */
+}
+/* Stage 03-B: the Accuracy module's line to the Single-pixel explorer */
+.mars-demo__lab {
+  margin: 0.7rem 0 0;
+  font-size: 0.9375rem;
 }
 
 /* ---- Demo 2: the count-distribution graphic (stage 09, 09b) -------------

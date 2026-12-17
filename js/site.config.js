@@ -146,9 +146,11 @@ window.MARS_CONFIG = {
                    "anim_sim_lut"],
 
   projectPage: "https://mars-splidar.github.io/",
-  /* demoLabUrl — since v2 (stage 07) nothing public links here: /demos/ is
-     unlinked until the playground ships (guide 0.2). Kept so the demo lab's
-     own page and any future link have one place to read it from. */
+  /* demoLabUrl — the demo lab. Unlinked from v2 (stage 07) until stage
+     03-B, when `/` began linking to it in three places (guide 0.10: the nav
+     pill, the Accuracy module's line, Go deeper), each written as a plain
+     href="demos/"; /details/ does not link to it. Kept so any future link
+     has one place to read it from. */
   demoLabUrl: "demos/",
   contactEmail: "zhan5056@purdue.edu"
 };

@@ -21,13 +21,14 @@ vanilla-JS modules. No build step, no framework, no bundler.
 Three pages (v2, `v2.0`, 2026-10-23; one 960 px column since `v2.1`, 2026-10-27;
 demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
-zoom rows since `v2.4`, 2026-10-31):
+zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
+`v3.0`, 2026-12-17):
 
 | Path | What it is |
 |---|---|
 | `index.html` | The lean main page, demo first (v2.2, v2.3, v2.4): the compact hero with the teaser, the cube slicer with preset notes, *In short* with the paper's Fig. 1 top half and its caption, then Accuracy, Efficiency (an animated schematic), Downstream (Poisson- vs MaRS-trained, SBR 0.6 and SBR 1.0, two independent sliders) and the count-model ablation (two-panel chart, then per SBR a row of originals and a row of 2× zooms), the film inline, Go deeper, BibTeX |
 | `details/index.html` | Method and full results: v1's seven technical bands, moved verbatim |
-| `demos/index.html` | The demo lab, all four panels "coming soon"; **unlinked from every public page** until the playground ships |
+| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
 
 **v2.3 in one paragraph (live 2026-10-30, tag `v2.3`).** The teaser keeps
 only its guide (two lines at ≥ 900 px). The slicer presets carry hints (*Try
@@ -57,6 +58,14 @@ window), the label *2× zoom of the box*, then a row of the four 2× zooms (the
 ground truth's included) under them; on phones each method is one row,
 original | zoom. Each tile is fetched once. Budgets: 605/605 prose words,
 8/9 media.
+
+**v3.0 in one paragraph (2026-12-17, tag `v3.0`; built by 03-A and 03-B,
+reviewed and merged by 03-C).** Guide §0.10: the demo lab is live. `/demos/`
+holds the *Single-pixel explorer*, which draws the registered timing
+distribution and the count distribution of one SPAD pixel from 21 lookup
+tables (one per dead time and pulse width, fetched one at a time), and the
+*Scene simulator*, coming soon. `/` links to it from the nav, the Accuracy
+module and *Go deeper*; `/details/` is unchanged. Twelve gates.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -259,6 +268,165 @@ source pixels. Byte equality needs the same encoder: run it with the base
 The old `assets/img/res_*` tiles stay for `/details/` only (the main page no
 longer uses them since v2.3-C; stage 11 decides).
 
+### The explorer tables (stage 03-A)
+
+```bash
+MARS=/path/to/the/package/checkout    # the model, `mars_lidar`; read only, not in this repo
+PY=/path/to/the/python/that/has/it    # on the author's workstation: the `mars` conda env
+
+$PY tools/export_explorer_tables.py --calibrate --mars-repo $MARS   # measurements M1 to M6
+$PY tools/export_explorer_tables.py --mars-repo $MARS               # build: demos/data/tables/
+python3 tools/export_explorer_tables.py --fixtures                  # tools/fixtures/explorer_parity.json
+$PY tools/export_explorer_tables.py --verify --mars-repo $MARS      # verify: M7, M8, from the shipped files
+python3 tools/export_explorer_tables.py --check                     # writes nothing; the gate form
+```
+
+The lookup tables of the demo lab's Single-pixel explorer; `/demos/` fetches
+them one at a time (stage 03-B), and nothing else requests them. One file per sensor
+configuration `(t_d, σ_t)`: dead times 15, 30, 45, 60, 75, 90, 105 ns × pulse
+widths 0.2, 2, 5 ns = 21 files in `demos/data/tables/`, 10.03 MB after gzip,
+plus `manifest.json`. Each holds, on a 27 × 28 grid of signal `S` (0 to 10.2)
+and background `B` (0.05 to 10.2) photons per laser cycle, the
+registration-time PMF (250 bins; 1000 for 0.2 ns), `μ` and `σ²`, computed with
+4000 model states. The exposure `N` and the delay are not in the tables: mean
+and variance scale with `N`, and the delay rolls the PMF by whole bins.
+
+`tools/explorer_model.py` (numpy only) is the one definition of the file
+format and of the lookup rule; the page's JavaScript must mirror it and
+reproduce the 371 cases of `tools/fixtures/explorer_parity.json` to 1e-9
+relative. The contract is `WEBSITE_BUILD_STATUS.md` §3.8.
+
+The four modes with `$PY` import the model and need its checkout, which this
+script only reads (no bytecode, no git lock) and never copies. They stop if
+the checkout's `src/` is not the git tree the stage was run on. All
+computation is cached in a work directory outside OneDrive (`--work`); a cold
+run is about 16,000 model evaluations, one hour with two workers (the model is
+memory-bound: more workers do not help). Run the modes in the order above, on
+a committed tree: the manifest records the site commit and the package commit.
+
+**The package commit in the manifest.** `package_commit` is `a3acf6e`, the
+checkout's HEAD when stage 03-A exported the tables. The package is not
+released and its HEAD has moved since (`ca3ab6e` at stage 03-B, `368259c` at
+stage 03-C), each time with the same `src/`: its git tree was **`90558e9`** at
+export time and at every later check (03-A's acceptance, 03-B, 03-C). The
+tables are computed from `src/` alone. The manifest is refreshed, by running
+the export again, when the package is released (the day `codeUrl` changes);
+until then it keeps `a3acf6e` (the author's decision of 2026-12-09).
+
+`--check` is the **eleventh gate**. It needs numpy only and writes nothing. It
+fails on: a missing, extra, truncated or changed file (byte count and sha256 of
+the gzip bytes and of the inflated payload); a layout, grid, dead-time,
+pulse-width, model, lookup or delay block that is not this script's; a PMF
+that is negative or does not sum to 1 within 1e-4 before the page's
+renormalisation; `μ` or `σ²` not finite and positive or outside its physical
+range; a required validation result that is missing or outside tolerance T; a
+fixture that `explorer_model.py` no longer reproduces; a code-host URL in the
+manifest; `codeUrl` not `null`. The delay roll is held to the bound the
+author restated on 2026-12-09 (stage 03-B): a PMF rolled by whole bins equals
+a recomputation at that delay within the model's eigen-solver tolerance, 1e-8
+of the peak (measured: up to 3.9e-11), and `μ` within 1e-12. The gate fails if
+a recorded roll number passes 1e-8, if `μ` passes 1e-12, if a record carries
+other limits or a failed verdict, or if the roll is not the package's.
+`--restate-m6` is how stage 03-B wrote those limits into the manifest's three
+`M6.roll_exact` records, once and without re-measuring; it refuses to change
+any other line.
+
+### The demo lab's fonts (stage 03-B)
+
+`/demos/` sets IBM Plex Sans and, for the variables, STIX Two Text Italic
+(guide 0.10). They are declared in `demos/css/explorer.css`, which only
+`/demos/` loads, so `/` and `/details/` never request them; the demo lab in
+turn uses no Poppins or Inter. Five files, 59,868 bytes in all (budget
+120 kB), each with its OFL text beside it (`OFL-IBM-Plex-Sans.txt`,
+`OFL-STIX-Two-Text.txt`, the packages' own licence files, unchanged):
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `ibm-plex-sans-400-latin.woff2` | 18,132 | `8465d2d07182ecb3b1f638648df5d17623d6843dbefb41e2e4a5a565ab5e3609` |
+| `ibm-plex-sans-500-latin.woff2` | 19,176 | `54240255c4c5abd4a622894520ae6fdc34b6fe719e79e3fb2637fc6fd71e9d77` |
+| `ibm-plex-sans-600-latin.woff2` | 19,536 | `6f78e7c4d5a0dc97c46b9b1354558334ab0c076aef2105b080622f4b185c74d4` |
+| `stix-two-text-400-italic.woff2` | 1,536 | `91156a5c1e12ff9d9cc51a101862bd634577ae87454da92901f103d5ef23fe9e` |
+| `stix-two-text-600-italic.woff2` | 1,488 | `dce642705a88af470f965f225aa0760db437949b2c79cd6eef5bd7029aed1a5f` |
+
+Sources (npm registry tarballs):
+- **IBM Plex Sans**: `@ibm/plex-sans` 2.0.0, `fonts/complete/woff2/`
+  `IBMPlexSans-{Regular,Medium,SemiBold}.woff2`.
+- **STIX Two Text Italic**: `@fontsource/stix-two-text` 5.3.1, `files/`
+  `stix-two-text-{latin,greek}-{400,600}-italic.woff2`.
+
+Full sha256 of the sources:
+
+```
+78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c  IBMPlexSans-Regular.woff2
+0497fab52b9c10f9efbec00be509b16d449a1e277098f03af929ef1e7cbddb54  IBMPlexSans-Medium.woff2
+0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6  IBMPlexSans-SemiBold.woff2
+3d76ab92269582b8e11f3d969eaf93bb9609f1e08d5433fd18633e78e7900638  stix-two-text-latin-400-italic.woff2
+57a8dc1f9c87ef6da140b88efb167827844a143088a43dd4abf5d11d7834da90  stix-two-text-latin-600-italic.woff2
+3aa23c0216f6627144e74feab57bb68edff09f6e987dda84e7c83a0123fd7d81  stix-two-text-greek-400-italic.woff2
+b490043a0356ea40e4c08b5f41fe570a41e2d0d2579b353473f9250c026d1fa5  stix-two-text-greek-600-italic.woff2
+```
+
+Subset with fontTools 4.60.1 (`pyftsubset`), outside this repo, then copied
+in and checked by sha256:
+
+```
+U="U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2032-2033,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD"
+pyftsubset IBMPlexSans-Regular.woff2  --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-400-latin.woff2
+pyftsubset IBMPlexSans-Medium.woff2   --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-500-latin.woff2
+pyftsubset IBMPlexSans-SemiBold.woff2 --unicodes="$U" --layout-features+=tnum --flavor=woff2 --output-file=ibm-plex-sans-600-latin.woff2
+# STIX: only the glyphs the page sets in italic (S, B, t, N, tau, mu, sigma),
+# Latin and Greek subsets merged into one face per weight (fontTools.merge)
+pyftsubset stix-two-text-latin-400-italic.woff2 --text="SBtN " --layout-features='*' --flavor=woff2 --output-file=l400.woff2
+pyftsubset stix-two-text-greek-400-italic.woff2 --text="τμσ "  --layout-features='*' --flavor=woff2 --output-file=g400.woff2
+python -c "from fontTools.merge import Merger; ..."   # l400 + g400 -> stix-two-text-400-italic.woff2; the same for 600
+```
+
+The merge saves each subset as TrueType, runs `fontTools.merge.Merger().merge`
+on the pair and writes the result as woff2. The `@font-face` rules carry the
+matching `unicode-range`, so a character outside a subset falls back to the
+next font in the stack, never to a missing glyph.
+
+### The Single-pixel explorer and the twelfth gate (stage 03-B)
+
+`/demos/` holds two demos: the **Single-pixel explorer**, live, and the *Scene
+simulator*, coming soon. The explorer is four files:
+
+| File | What it is |
+|---|---|
+| `demos/js/explorer-model.js` | The lookup rule of status §3.8 in JavaScript, and nothing else: inflate and decode a version-2 table, the lookup, the delay roll, count and Poisson statistics, the arriving density, the timing sentence, and the displayed-precision rule (`fmt`). A classic script with no DOM access: the page gets `window.MarsExplorerModel`, Node gets it from `require()`. **The only copy of the rule** |
+| `demos/js/explorer.js` | The page: controls, the four examples, the canvas plots, the read-outs, the phone dock, the sweep. It fetches a table only when its `(t_d, σ_t)` is chosen, one request per table per visit, and shows a loading state; if a table fails, it draws nothing (no other table stands in) |
+| `demos/css/explorer.css` | The demo lab's styles and its `@font-face` rules (above) |
+| `demos/index.html` | The page; the copy is guide §0.10's |
+
+The page formats every read-out through `MarsExplorerModel.fmt`: mean and `μ`
+three significant digits, variance and `σ²` two, shares in whole percent (one
+decimal below 10 %). Below 641 px (and at least 560 px tall) the five controls
+move into a dock at the bottom of the screen; each control exists once in the
+DOM at every width.
+
+```bash
+node tools/check_explorer_parity.js      # Node >= 18; writes nothing
+```
+
+The **twelfth gate**. It loads `demos/js/explorer-model.js`, the file the page
+loads, and through that file's own inflate and decoder reads the 21 tables
+(byte counts and sha256 against the manifest). It fails unless
+`tools/fixtures/explorer_parity.json` holds exactly 371 cases built from these
+tables, and every case is reproduced: `μ`, `σ²`, mean, variance, Poisson mean
+and each curve's maximum, sum of squares and first moment within 1e-9
+relative, the roll's whole bins exactly, the peak bin exactly where it is
+unique. It also checks the displayed precision: since stage 03-C every format
+rule of `fmt` (mean, variance, `μ`, `σ²`, Poisson, the two shares, the peak
+shift at each pulse width with its *at the same time* and *later* cases, `S`
+and `B`, the delay, `N`; 48 cases), and the sentence under the timing plots
+for the four examples at 0.2, 2 and 5 ns: built with the page's own calls and
+its template (`timingSentence`, which 03-C moved, unchanged, from
+`explorer.js` into the model file) and compared with the twelve texts of stage
+03-C's document. It prints the largest difference per field and exits 1 on any
+failure. The seven mutations that 03-B's acceptance found it blind to
+(`build_instructions/review/03B/acceptance/mymut.py`, B1 to B7) now make it
+exit 1.
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this
@@ -287,7 +455,9 @@ rather than printing usage. Stages 04, 05 and 06 each hit that; it is recorded
 here so the next session does not. It resolves every `href`, `src` and
 `srcset` on both pages plus the URLs `js/site.config.js` injects, and reports
 external links without following them. With no page arguments it checks `/`
-and `/details/`; since stage 07 it also HEAD-checks every `data-src` /
+and `/details/` and, since stage 03-B, `/demos/`, where it also reads the
+explorer's manifest and HEAD-checks it and the 21 tables it lists (the page
+fetches them from JavaScript); since stage 07 it also HEAD-checks every `data-src` /
 `data-poster` whose basename is declared in `mediaAvailable`, resolved against
 the page that carries it — the by-path sweep stage 06 asked for, because a
 missing animation file otherwise renders as a blank frame that nothing
@@ -325,7 +495,8 @@ file directly — `file://` breaks the clipboard API and relative asset paths.
 ```
 index.html              main page — the lean v2 pitch (stage 07)
 details/index.html      the seven v1 technical bands, moved verbatim (stage 07)
-demos/index.html        demo lab — unlinked from public pages since v2
+demos/index.html        demo lab — the Single-pixel explorer (stage 03-B);
+                        linked from / in three places, not from /details/
 css/mars.css            design tokens + every component
 js/site.config.js       EVERY external URL, in one object (resolved against
                         the site root, so it works from /details/ too)
@@ -362,6 +533,16 @@ assets/data/slicer/     the slicer's cubes, delay map and meta.json (v2.1-C)
 tools/build_result_tiles.py  the 20 result tiles (Downstream, Ablation) + provenance, --check gate (v2.3-B)
 assets/img/res/         the result tiles, both SBRs, both maps (v2.3-B)
 tools/details_move_diff.py  proves /details/ is v1's bands verbatim (stage 07)
+tools/explorer_model.py  the explorer's table format and lookup rule, numpy only (03-A)
+tools/export_explorer_tables.py  calibrate / export / --fixtures / --verify / --check gate (03-A)
+tools/fixtures/explorer_parity.json  371 cases the explorer's JavaScript must reproduce (03-A)
+demos/data/tables/      the explorer's 21 lookup tables + manifest.json (03-A)
+demos/js/explorer-model.js  the lookup rule in JavaScript, page and gate (03-B)
+demos/js/explorer.js    the Single-pixel explorer page (03-B)
+demos/css/explorer.css  the demo lab's styles + @font-face (03-B)
+assets/fonts/           webfonts with their OFL texts: Poppins, Inter (10b);
+                        IBM Plex Sans, STIX Two Text Italic, /demos/ only (03-B)
+tools/check_explorer_parity.js  the twelfth gate: the page's JS against the fixtures (03-B)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -821,3 +1002,50 @@ Each build stage appends one line here.
   load; all ten gates; Chrome and Firefox at thirteen widths on both pages;
   Lighthouse. Merged into `main` (`--no-ff`) and tagged `v2.4`. Review pack
   and the author's v2.4 phone checklist: `build_instructions/review/v24B/`.
+- **Stage 03-A — lookup tables for the Single-pixel explorer (2026-12-09).**
+  On branch `demo-lab-dev`, not pushed. No page changes: `/demos/` still says
+  coming soon and nothing requests the new files. Calibrated on the author's
+  workstation against the paper's stored predictions (700 points, all inside
+  tolerance T at 4000 model states), the paper's atlas, the package's
+  reference simulator and a 2×-finer model; exported 21 tables (10.03 MB) and
+  their manifest into `demos/data/tables/`; wrote the lookup rule once in
+  numpy (`tools/explorer_model.py`) and 371 parity fixtures for 03-B's
+  JavaScript. Three changes to the plan, each measured and approved by the
+  author: the timing PMF is mixed with the bilinear weights times each
+  corner's `1/μ` (plain bilinear was up to 16.5 % of the peak off near
+  `S` = 0); grid lines 0.95 on `S` and `B` and `B` = 0.07, 0.14 were added;
+  the encoder keeps the decoded sum (plain rounding left one table 1.1e-4
+  from 1). The 5 ns pulse's delay range is 20.8 to 79.2 ns. New gate
+  `tools/export_explorer_tables.py --check`, the eleventh; it prints one
+  reported failure outside T (the 1e-12 roll bound). Review pack:
+  `build_instructions/review/03A/`.
+- **Stage 03-B — the Single-pixel explorer (2026-12-09).** On branch
+  `demo-lab-dev`, not pushed. `/demos/` now holds two demos: the *Single-pixel
+  explorer*, live on 03-A's tables, and the *Scene simulator*, coming soon;
+  the three old placeholders and the caveat line are gone. The lookup rule
+  is written once more, in JavaScript (`demos/js/explorer-model.js`), the
+  one file the page and the new twelfth gate (`tools/check_explorer_parity.js`)
+  both load; the gate reproduces all 371 fixtures. Every read-out shows the
+  stage's displayed precision. Phones get a control dock at the bottom of the
+  screen. The demo lab self-hosts IBM Plex Sans and STIX Two Text Italic
+  (59,868 bytes), loaded by `/demos/` only. `/` links to `/demos/` in three
+  places (a nav pill, a line in the Accuracy module, the first *Go deeper*
+  item); the auditor checks those three and the demo lab's copy, and the
+  prose limit is re-pinned at 621. 03-A's `--check` no longer prints a
+  reported failure: the author restated M6's roll bound as the eigen-solver's
+  tolerance, 1e-8. Review pack: `build_instructions/review/03B/`.
+- **Stage 03-C — independent review, merge and launch (2026-12-17), `v3.0`.**
+  A session that built none of the demo lab re-measured it. Fixed: the
+  *Around the delay* axis title, cut at widths from 641 to 1151 px and on a
+  phone held sideways (the detail plot is now at least 204 px wide), the
+  count plot's last tick label past the canvas, overlapping count tick labels at six- and seven-digit counts, and
+  the Poisson box over the y-axis labels at 320 px; the twelfth gate now
+  also tests every format rule and the timing sentence. Checked with code of
+  its own: the 12 example states against the package directly, 50 off-grid
+  settings against `tools/explorer_model.py`, delay invariance at 30
+  settings over their whole delay range (5,490 steps), the copy against guide §0.10, all twelve gates and
+  eight mutations of its own, Chrome, Firefox and WebKit (the phone dock and
+  the table loading included), `/` against `v2.4` (only the three links) and
+  `/details/` pixel-identical. Merged into `main` (`--no-ff`) and tagged
+  `v3.0`. Review pack and the author's phone checklist:
+  `build_instructions/review/03C/`.

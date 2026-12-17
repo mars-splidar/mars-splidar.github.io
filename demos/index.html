@@ -2,27 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<title>Demo lab — MaRS</title>
-<meta name="description" content="Interactive demos for MaRS: a dead-time playground running the paper's analytic model from a precomputed lookup table, plus reconstruction comparisons and a runtime replay.">
+<title>MaRS demo lab</title>
+<meta name="description" content="Interactive demos for MaRS. The Single-pixel explorer shows how detector dead time changes when a single-photon LiDAR pixel registers photons, and how many.">
 <link rel="canonical" href="https://mars-splidar.github.io/demos/">
 <meta name="robots" content="index, follow">
 
 <!-- Inline SVG favicon. Declared so the browser never falls back to
      requesting /favicon.ico, which does not exist and 404s in production.
-     A data URI keeps it off the network entirely. Ink ground, gold M —
+     A data URI keeps it off the network entirely. Ink ground, gold M,
      the nav wordmark at 32 px. Stage 1.5. -->
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="%2314181A"/><path d="M7 24V8h4l5 9 5-9h4v16h-4v-9l-5 9-5-9v9z" fill="%23CFB991"/></svg>'>
 
-<!-- Webfonts are self-hosted (stage 10b; @font-face in css/mars.css). Preload
-     only what this page's FIRST SCREEN renders — Poppins 500 and 600 (sidebar,
-     title) and Inter. crossorigin is required: fonts are fetched in CORS mode
-     even from our own origin. -->
-<link rel="preload" href="../assets/fonts/poppins-500-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Webfonts are self-hosted. The demo lab sets IBM Plex Sans and STIX Two
+     Text Italic (guide 0.10; @font-face in css/explorer.css, which only this
+     page loads) and no Poppins or Inter. Preload only what the FIRST SCREEN
+     renders: all five do (shell, title, controls, the variables; the dock on
+     phones). crossorigin is required: fonts are fetched in CORS mode even
+     from our own origin. -->
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/stix-two-text-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/stix-two-text-600-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/mars.css">
+<link rel="stylesheet" href="css/explorer.css">
 
 <script src="../js/site.config.js"></script>
 </head>
@@ -40,37 +45,25 @@
   <div class="mars-lab__body">
 
     <!-- ==================================================================
-         INK SIDEBAR — the third and only other sanctioned ink surface, on
+         INK SIDEBAR: the third and only other sanctioned ink surface, on
          this page only. It is dark ON PURPOSE: unlike the article-like main
          page, this signals "you're in the lab now." Do not "fix" it.
+         Two demos (guide 0.10): the Single-pixel explorer, then the Scene
+         simulator.
          ================================================================== -->
     <nav class="mars-lab__sidebar" aria-label="Demos">
       <ul class="mars-lab__nav" id="mars-lab-nav">
         <li>
           <button class="mars-lab__item" type="button" data-demo="0"
                   aria-current="true" aria-controls="demo-0">
-            Dead-time playground
-            <span class="mars-lab__tag is-soon">Coming soon</span>
+            Single-pixel explorer
+            <span class="mars-lab__tag is-live">Live</span>
           </button>
         </li>
         <li>
           <button class="mars-lab__item" type="button" data-demo="1"
                   aria-current="false" aria-controls="demo-1">
-            Before / after wipe
-            <span class="mars-lab__tag is-soon">Coming soon</span>
-          </button>
-        </li>
-        <li>
-          <button class="mars-lab__item" type="button" data-demo="2"
-                  aria-current="false" aria-controls="demo-2">
-            The race, replayed
-            <span class="mars-lab__tag is-soon">Coming soon</span>
-          </button>
-        </li>
-        <li>
-          <button class="mars-lab__item" type="button" data-demo="3"
-                  aria-current="false" aria-controls="demo-3">
-            Scene loops
+            Scene simulator
             <span class="mars-lab__tag is-soon">Coming soon</span>
           </button>
         </li>
@@ -79,95 +72,124 @@
 
     <div class="mars-lab__main">
 
-      <!-- ---------------- 1. Dead-time playground (stage 03) ------------
-           STATUS CORRECTED 2026-09-14, stage 06 (Q16). This panel shipped
-           tagged `is-live` in both the sidebar and the status badge, with a
-           body reading "Playground mounts here — stage 03 supplies
-           demos/js/playground.js". That was written when stage 03 was next in
-           the queue; stage 03 is now DEFERRED to post-launch, so the badge
-           claimed a capability that is not on the page and the body leaked a
-           build note to a public URL. MARS_WEBSITE_BUILD_GUIDE.md 5.2 still
-           tabulates this demo as "Live — build first", but PROJECT_BRIEF.md
-           7.6 forbids promising a demo that is not there and the brief wins
-           on claim hygiene. Hence "Coming soon", and a description of what
-           the playground will do rather than of where its files go.
-
-           WHOEVER BUILDS STAGE 03: flip both badges back to `is-live`,
-           restore the <div id="playground-root"> mount point, and keep the
-           .mars-lab__caveat line below exactly as it is — it is
-           non-negotiable 9 and must not be softened.
+      <!-- ---------------- 1. Single-pixel explorer (stage 03-B) ----------
+           Guide 0.10. The model and the lookup rule are in
+           js/explorer-model.js (one file, also loaded by the parity gate);
+           the page's behaviour is in js/explorer.js; its look in
+           css/explorer.css. Tables: data/tables/, fetched on demand.
            ---------------------------------------------------------------- -->
       <section class="mars-lab__panel" id="demo-0" aria-labelledby="demo-0-h">
-        <span class="mars-lab__status is-soon">Coming soon</span>
-        <h1 id="demo-0-h">Dead-time playground</h1>
+        <h1 id="demo-0-h">Single-pixel explorer</h1>
 
-        <!-- STANDING CAVEAT — non-negotiable #9. Stage 03 must keep this line
-             and must not soften it. -->
-        <p class="mars-lab__caveat">Will run the paper&rsquo;s model from a
-          precomputed lookup table at reduced grid resolution — not a full
-          simulator.</p>
+        <div class="ex-presets" role="group" aria-labelledby="ex-presets-h">
+          <span class="ex-presets__hint" id="ex-presets-h">Examples</span>
+          <button class="ex-chip" type="button" data-preset="pile" aria-pressed="true">Pile-up before the peak</button>
+          <button class="ex-chip" type="button" data-preset="strong" aria-pressed="false">Strong return</button>
+          <button class="ex-chip" type="button" data-preset="bright" aria-pressed="false">Bright signal and background</button>
+          <button class="ex-chip" type="button" data-preset="low" aria-pressed="false">Low flux</button>
+        </div>
+        <p class="ex-note" id="ex-note" aria-live="polite">Background photons that arrive early in the period blind the detector before the return. The registered peak is lower than the arrival peak and sits earlier.</p>
 
-        <p>Sliders for signal <em>S</em>, background <em>B</em> and dead time
-          <em>t<sub>d</sub></em>, with the registered temporal PDF and the
-          predicted count distribution redrawn live, and the Poisson
-          prediction available as an overlay.</p>
-        <p>A fourth slider shifts the depth-induced delay: the temporal shape
-          slides around the laser period while the count&rsquo;s mean and
-          variance readout stays frozen. That frozen readout beside a moving
-          curve is the delay-invariance theorem, shown rather than stated —
-          and it holds at a fixed signal and background level, not across a
-          change of scene.</p>
-        <p style="color:var(--grey);font-size:0.9375rem;">Not built yet, and
-          deliberately not faked. MaRS is analytic, so this can genuinely run
-          in a browser from a reduced-resolution table generated by the
-          paper&rsquo;s own <code>lookup_generation.py</code> — but a
-          playground that produced plausible-looking wrong numbers would be
-          worse than no playground, so it ships when it is right. Everything
-          it will show is already on the
-          <a href="../index.html#theory">Theory</a> and
-          <a href="../index.html#simulator">Simulator</a> bands of the
-          project page as measured figures.</p>
+        <div class="ex" id="explorer-root" data-tables="data/tables/">
+          <div class="ex-ctl" id="ex-ctl">
+            <div class="ex-ctl__item" id="ex-c-s" data-param="s">
+              <label class="ex-row" for="ex-in-s"><span>Signal <var>S</var></span><span class="ex-val" id="ex-val-s" aria-hidden="true"></span></label>
+              <input id="ex-in-s" type="range" min="0" max="10.2" step="0.05" value="2.2">
+            </div>
+            <div class="ex-ctl__item" id="ex-c-b" data-param="b">
+              <label class="ex-row" for="ex-in-b"><span>Background <var>B</var></span><span class="ex-val" id="ex-val-b" aria-hidden="true"></span></label>
+              <input id="ex-in-b" type="range" min="0.05" max="10.2" step="0.05" value="8.2" aria-describedby="ex-sub-b">
+              <p class="ex-sub" id="ex-sub-b">Photons arriving per laser cycle.</p>
+            </div>
+            <div class="ex-ctl__item" id="ex-c-td" data-param="td">
+              <div class="ex-row"><span id="ex-lab-td">Dead time <var>t</var><sub>d</sub></span><span class="ex-val" id="ex-val-td"></span></div>
+              <div class="ex-seg" id="ex-seg-td" role="group" aria-labelledby="ex-lab-td"></div>
+            </div>
+            <div class="ex-ctl__item" id="ex-c-sig" data-param="sig">
+              <div class="ex-row"><span id="ex-lab-sig">Pulse width <var>&sigma;</var><sub>t</sub></span><span class="ex-val" id="ex-val-sig"></span></div>
+              <div class="ex-seg ex-seg--3" id="ex-seg-sig" role="group" aria-labelledby="ex-lab-sig" aria-describedby="ex-sub-sig"></div>
+              <p class="ex-sub" id="ex-sub-sig">One table per dead time and pulse width.</p>
+            </div>
+            <div class="ex-ctl__item" id="ex-c-n" data-param="n">
+              <label class="ex-row" for="ex-in-n"><span>Exposure <var>N</var></span><span class="ex-val" id="ex-val-n" aria-hidden="true"></span></label>
+              <input id="ex-in-n" type="range" min="2.301" max="5" step="0.001" value="3">
+            </div>
+            <label class="ex-chk" for="ex-in-pois"><input id="ex-in-pois" type="checkbox" checked><span>Compare with no dead time (Poisson)</span></label>
+          </div>
+
+          <div class="ex-viz" id="ex-viz">
+            <p class="ex-status" id="ex-status" role="status">Loading table&hellip;</p>
+            <p class="ex-error" id="ex-error" role="alert" hidden>The lookup table did not load. Reload the page to try again.</p>
+            <!-- what the sentence and the count table say, for screen readers,
+                 once a change has settled (not on every frame of a drag) -->
+            <p class="mars-visually-hidden" id="ex-live" aria-live="polite"></p>
+
+            <div class="ex-card" id="ex-card-time">
+              <h2>Registration time</h2>
+              <p class="ex-card__sub">Probability density of the registration time within the 100 ns laser period (per ns)</p>
+              <div class="ex-plots">
+                <div><h3>Whole period</h3><canvas class="ex-cv" id="ex-cv-time" role="img" aria-label="Registered timing distribution with dead time, and the arriving distribution without, over the whole laser period"></canvas></div>
+                <div><h3 id="ex-h-detail">Around the delay (&plusmn;12 ns)</h3><canvas class="ex-cv" id="ex-cv-detail" role="img" aria-label="The same two distributions within 12 ns of the delay, against the time relative to the delay"></canvas></div>
+              </div>
+              <div class="ex-legend">
+                <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#0E7A46" stroke-width="2.5"/></svg>Registered, with dead time (MaRS)</span>
+                <span id="ex-lg-arr"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#B03A2E" stroke-width="2" stroke-dasharray="6 3"/></svg>Arriving, no dead time</span>
+                <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#444" stroke-width="1.5" stroke-dasharray="2 3"/></svg>Delay <var>&tau;</var></span>
+              </div>
+              <p class="ex-insight" id="ex-insight"></p>
+            </div>
+
+            <div class="ex-inv" id="ex-inv">
+              <h2>Delay invariance</h2>
+              <p class="ex-inv__lead">At a fixed signal and background, changing the delay only shifts the timing distribution. The count statistics stay the same, so one table per sensor configuration is reused for every depth.</p>
+              <div class="ex-inv__ctl">
+                <label class="ex-inv__lab" for="ex-in-tau">Delay <var>&tau;</var><span class="ex-inv__hint" id="ex-inv-hint" aria-hidden="true">drag &rarr;</span></label>
+                <input id="ex-in-tau" type="range" min="-100" max="100" step="1" value="0">
+                <button class="ex-btn" type="button" id="ex-btn-sweep" aria-pressed="false"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="ex-ico-sweep" d="M7 4v16l13 -8z"/></svg><span id="ex-lab-sweep">Sweep</span></button>
+              </div>
+              <div class="ex-inv__out">
+                <div class="ex-stat" id="ex-st-shift"><span class="ex-stat__k">Timing distribution</span><span class="ex-stat__v" id="ex-rd-shift">&nbsp;</span></div>
+                <div class="ex-stat" id="ex-st-mu"><span class="ex-stat__k">Count statistics from the table</span><span class="ex-stat__v" id="ex-rd-mu">&nbsp;</span><span class="ex-stat__tag" id="ex-rd-same"></span></div>
+              </div>
+            </div>
+
+            <div class="ex-card ex-card--count" id="ex-card-count">
+              <h2>Number of registrations</h2>
+              <p class="ex-card__sub" id="ex-sub-count">In one exposure of 1,000 laser cycles</p>
+              <table class="ex-tbl" id="ex-tbl-count">
+                <thead><tr><th scope="col">Model</th><th scope="col">Mean</th><th scope="col">Variance</th></tr></thead>
+                <tbody>
+                  <tr class="is-mars"><td><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#0E7A46" stroke-width="2.5"/></svg>MaRS, with dead time</td><td><b id="ex-rd-mean">&nbsp;</b></td><td><b id="ex-rd-var">&nbsp;</b></td></tr>
+                  <tr class="is-pois" id="ex-row-pois"><td><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#B03A2E" stroke-width="2" stroke-dasharray="6 3"/></svg>Poisson, no dead time</td><td><b id="ex-rd-pmean">&nbsp;</b></td><td><b id="ex-rd-pvar">&nbsp;</b></td></tr>
+                </tbody>
+              </table>
+              <canvas class="ex-cv" id="ex-cv-count" role="img" aria-label="Distribution of the number of registrations in one exposure, with dead time (MaRS) and without (Poisson)"></canvas>
+            </div>
+          </div>
+        </div>
+        <p class="ex-foot" id="ex-foot">Table computed with 4000 model states.</p>
+
+        <!-- The control dock (phones, guide 0.10 and stage 03-B T5). It holds
+             no control of its own: js/explorer.js moves the five controls
+             above into it while it is shown, and back when it is not. The tab
+             roles are set only while it is shown. -->
+        <div class="ex-dock" id="ex-dock" hidden>
+          <div class="ex-dock__tabs" id="ex-dock-tabs" aria-label="Controls">
+            <button class="ex-dock__tab" type="button" id="ex-tab-s" data-param="s"><span><var>S</var></span> <b id="ex-tv-s"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-b" data-param="b"><span><var>B</var></span> <b id="ex-tv-b"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-td" data-param="td"><span><var>t</var><sub>d</sub></span> <b id="ex-tv-td"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-sig" data-param="sig"><span><var>&sigma;</var><sub>t</sub></span> <b id="ex-tv-sig"></b></button>
+            <button class="ex-dock__tab" type="button" id="ex-tab-n" data-param="n"><span><var>N</var></span> <b id="ex-tv-n"></b></button>
+          </div>
+          <div class="ex-dock__ctl" id="ex-dock-ctl"></div>
+        </div>
       </section>
 
-      <!-- ---------------- 2. Before / after wipe ------------------------ -->
+      <!-- ---------------- 2. Scene simulator (stage SS) ----------------- -->
       <section class="mars-lab__panel" id="demo-1" aria-labelledby="demo-1-h" hidden>
         <span class="mars-lab__status is-soon">Coming soon</span>
-        <h1 id="demo-1-h">Before / after wipe</h1>
-        <p>Drag a divider between Poisson-trained and MaRS-trained
-          reconstructions, for both reflectivity and depth.</p>
-        <p style="color:var(--grey);font-size:0.9375rem;">Both tile sets are
-          already built and normalised to 720 × 720 in
-          <code>assets/img/res_refl_*</code> and
-          <code>assets/img/res_depth_*</code>, so this demo is asset-ready.</p>
-      </section>
-
-      <!-- ---------------- 3. The race, replayed ------------------------- -->
-      <section class="mars-lab__panel" id="demo-2" aria-labelledby="demo-2-h" hidden>
-        <span class="mars-lab__status is-soon">Coming soon</span>
-        <h1 id="demo-2-h">The race, replayed</h1>
-        <p>Two progress bars generate the same histogram cube from measured
-          timings — a labeled replay of real runtimes, not a live race.</p>
-        <p style="color:var(--grey);font-size:0.9375rem;">Timings: MaRS 1.01 s
-          vs. gold standard 40.8 s, for a 128×128×1024 histogram cube. The
-          gold standard is correct on every statistic; it is simply not
-          precomputable, which is the whole point of the comparison.</p>
-      </section>
-
-      <!-- ---------------- 4. Scene loops -------------------------------- -->
-      <section class="mars-lab__panel" id="demo-3" aria-labelledby="demo-3-h" hidden>
-        <span class="mars-lab__status is-soon">Coming soon</span>
-        <h1 id="demo-3-h">Scene loops</h1>
-        <!-- 20, not 15. PROJECT_BRIEF.md 7.3.4 says "the 20 per-scene video
-             clips" and the v3 cut the site serves has 20 scenes; 15 is the
-             v1 cut's scene count, which MARS_WEBSITE_BUILD_GUIDE.md 5.4 still
-             carries. The brief wins on facts. Corrected stage 06. -->
-        <p>Muted, autoplaying clips from the 20 per-scene video clips, one
-          beside each explanatory section of the main page.</p>
-        <p style="color:var(--grey);font-size:0.9375rem;">Source clips exist at
-          <code>video/clips/sNN.mp4</code> in the project folder. They are
-          1920 × 1080 with narration audio muxed in, so they need audio
-          stripped and re-cropping before they can be used as silent web
-          loops.</p>
+        <h1 id="demo-1-h">Scene simulator</h1>
+        <p>Sample a whole histogram cube in your browser with MaRS, from a depth map and an image, and look into it with the cube slicer. It will reuse the Single-pixel explorer's tables.</p>
       </section>
 
     </div><!-- /.mars-lab__main -->
@@ -175,9 +197,10 @@
 </div><!-- /.mars-lab -->
 
 <script>
-/* Plain panel swap keyed by index — the guide's `marsShowDemo(n)` pattern.
+/* Plain panel swap keyed by index: the guide's `marsShowDemo(n)` pattern.
  * Keyboard-operable (arrow keys move down the sidebar), `aria-current` marks
- * the active item, and panels toggle with the `hidden` attribute. */
+ * the active item, and panels toggle with the `hidden` attribute, so only one
+ * <h1> is in the accessibility tree at a time. */
 (function () {
   "use strict";
   var items = Array.prototype.slice.call(
@@ -185,15 +208,19 @@
   var panels = Array.prototype.slice.call(
     document.querySelectorAll(".mars-lab__panel"));
 
-  function marsShowDemo(n) {
+  function marsShowDemo(n, atLoad) {
     items.forEach(function (b, i) {
       b.setAttribute("aria-current", i === n ? "true" : "false");
       b.tabIndex = i === n ? 0 : -1;
     });
     panels.forEach(function (p, i) { p.hidden = i !== n; });
-    if (window.history && window.history.replaceState) {
+    /* not at load: in Chrome, writing the fragment moves the starting point
+       of sequential focus to the panel, so Tab would skip the strip and the
+       sidebar */
+    if (!atLoad && window.history && window.history.replaceState) {
       window.history.replaceState(null, "", "#demo-" + n);
     }
+    document.dispatchEvent(new CustomEvent("mars:demo", { detail: n }));
   }
   window.marsShowDemo = marsShowDemo;
 
@@ -214,8 +241,10 @@
   });
 
   var m = /^#demo-(\d+)$/.exec(window.location.hash || "");
-  marsShowDemo(m ? Math.min(parseInt(m[1], 10), items.length - 1) : 0);
+  marsShowDemo(m ? Math.min(parseInt(m[1], 10), items.length - 1) : 0, true);
 })();
 </script>
+<script src="js/explorer-model.js"></script>
+<script src="js/explorer.js"></script>
 </body>
 </html>

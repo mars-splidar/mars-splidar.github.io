@@ -184,7 +184,7 @@
     for (i = 0; i < n; i++) { k = lo + i; mars[i] = Phi((k + 0.5 - m) / sd) - Phi((k - 0.5 - m) / sd); ymax = Math.max(ymax, mars[i]);
       if (pois) { pois[i] = Math.exp(k * Math.log(pm) - pm - lgamma(k + 1)); ymax = Math.max(ymax, pois[i]); } }
     ymax *= 1.12;
-    var X = function (c) { return L + (c - (lo - 0.5)) / n * W; }, Y = function (p) { return Tp + H - p / ymax * H; }, yt = ticks(0, ymax, 4);
+    var X = function (c) { return L + (c - (lo - 0.5)) / n * W; }, Y = function (p) { return Tp + H - p / ymax * H; }, yt;
     var xfmt = function (x) { return F.fixed(x, 0); }, nt = W < 320 ? 4 : 6, W0 = W, xt, mw;
     ctx.font = "12px " + FONT;                    /* the tick labels' font, to measure them */
     for (;;) {
@@ -204,9 +204,8 @@
       if (xt.length < 2 || nt <= 2 || (xt[1] - xt[0]) / n * W >= mw + 8) break;
       nt--;
     }
-    frame(ctx, L, Tp, W, H, xt, yt, X, Y, xfmt, tickFmt(yt), "Registrations per exposure");
-    curves(ctx, X, Y, mars, pois, !!pois, lo - 0.5, 1, 0, n - 1, L, Tp, W, H);
-    if (showP && !pIn) {               /* the Poisson distribution is off the plot: say where it is */
+    var box = showP && !pIn;           /* the Poisson distribution is off the plot: a box says where it is */
+    if (box) {
       var right = pm > m, txt = "Poisson: " + F.poisson(pm) + " \u00b1 " + F.poisson(sdp);
       txt = right ? txt + "  \u2192" : "\u2190  " + txt;
       ctx.font = "500 12px " + FONT;
@@ -215,6 +214,23 @@
          (N near 100,000) is wider than the plot area: the box then starts just
          inside the frame and runs into the right margin, inside the canvas. */
       bx = Math.max(bx, L + 2);
+      /* 03-D (R1): if the MaRS line (2.2 px wide) would pass under the box
+         (its border 1.2 px wide), the plot's top is raised just enough that
+         the line stays 4 px below the box, under it and within 4 px either
+         side of it. Otherwise the top stays at 1.12 x the peak. */
+      var top = 0, near = 0, bb = by + 21.1, xa, xb;
+      for (i = 0; i < n; i++) {
+        xa = X(lo + i - 0.5) - 1.1; xb = X(lo + i + 0.5) + 1.1;
+        if (xb >= bx - 0.1 && xa <= bx + bwid + 1.1) top = Math.max(top, mars[i]);
+        if (xb >= bx - 4.1 && xa <= bx + bwid + 5.1) near = Math.max(near, mars[i]);
+      }
+      if (Y(top) - 1.1 < bb) ymax = near * H / (Tp + H - (bb + 4 + 1.1));
+    }
+    yt = ticks(0, ymax, 4);
+    frame(ctx, L, Tp, W, H, xt, yt, X, Y, xfmt, tickFmt(yt), "Registrations per exposure");
+    curves(ctx, X, Y, mars, pois, !!pois, lo - 0.5, 1, 0, n - 1, L, Tp, W, H);
+    if (box) {
+      ctx.font = "500 12px " + FONT;
       ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, bwid, 20); ctx.setLineDash(DASH); ctx.strokeStyle = C.red; ctx.lineWidth = 1.2; ctx.strokeRect(bx + 0.5, by + 0.5, bwid, 20); ctx.setLineDash([]);
       ctx.fillStyle = C.red; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, bx + 6, by + 10.5);
     }

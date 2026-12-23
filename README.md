@@ -22,7 +22,7 @@ Three pages (v2, `v2.0`, 2026-10-23; one 960 px column since `v2.1`, 2026-10-27;
 demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
 zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
-`v3.0`, 2026-12-17):
+`v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23):
 
 | Path | What it is |
 |---|---|
@@ -66,6 +66,18 @@ distribution and the count distribution of one SPAD pixel from 21 lookup
 tables (one per dead time and pulse width, fetched one at a time), and the
 *Scene simulator*, coming soon. `/` links to it from the nav, the Accuracy
 module and *Go deeper*; `/details/` is unchanged. Twelve gates.
+
+**v3.0.1 in one paragraph (2026-12-23, tag `v3.0.1`; stage 03-D).** Two
+fixes to `/demos/` on phones, no number changed. (R9) Where the control dock
+will be, the five control blocks are no longer shown in the page before
+`explorer.js` has moved them into the dock (`demos/css/explorer.css`, under
+the dock's own media query and `scripting: enabled`), and the two segment
+rows keep their height until the script fills them: the page no longer jumps
+330 px when the script arrives after the first paint. With scripts off the
+page is as in `v3.0`. (R1) When the dashed *Poisson: … →* box would sit over
+the MaRS count curve, the count plot's top is raised just enough that the
+curve stays 4 px below the box (`drawCount` in `demos/js/explorer.js`);
+elsewhere the top stays at 1.12 × the peak, and at 1280 px nothing changes.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -1049,3 +1061,16 @@ Each build stage appends one line here.
   `/details/` pixel-identical. Merged into `main` (`--no-ff`) and tagged
   `v3.0`. Review pack and the author's phone checklist:
   `build_instructions/review/03C/`.
+- **Stage 03-D — hotfix `v3.0.1` (2026-12-23).** Two defects 03-C found on
+  phones, fixed in one commit each (`demos/css/explorer.css`,
+  `demos/js/explorer.js`): the first-load jump (R9; with `explorer.js` held
+  after the first paint the *Registration time* card moved 330 px, CLS 0.156
+  to 0.166; now 0 px at the six phone sizes in Chrome, Firefox and WebKit,
+  and CLS 0 in Chrome at all ten sizes measured)
+  and the Poisson box over the count curve (R1; 242 of 988 states with a
+  box, now 0; the plot's top is raised only where the curve met the box).
+  Measured with 03-C's scripts before and after: the canvas text check 0 in
+  three engines, the 62 states' read-outs byte-identical, 1280 px
+  pixel-identical in the 67 states, rotation, resizing and the Scene
+  simulator as in `v3.0`, all twelve gates. Merged into `main` (`--no-ff`)
+  and tagged `v3.0.1`. Review pack: `build_instructions/review/03D/`.

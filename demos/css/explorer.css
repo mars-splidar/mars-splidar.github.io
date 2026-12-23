@@ -101,6 +101,10 @@
   border: 1px solid var(--aged); border-radius: 4px; overflow: hidden; background: #fff;
 }
 .ex-seg--3 { grid-template-columns: repeat(3, 1fr); }
+/* 03-D (R9): js/explorer.js builds the buttons; until it has, the empty row
+   keeps their height (line 1.5em, padding 2 x 0.32rem, border 2 px), so the
+   blocks below do not move when they arrive (with scripts off: as before) */
+@media (scripting: enabled) { .ex-seg:empty { min-height: calc(1.5em + 0.64rem + 2px); } }
 .ex-seg button {
   appearance: none; margin: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--dark);
   padding: 0.32rem 0; font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
@@ -271,3 +275,11 @@
 html.has-ex-dock { scroll-padding-bottom: calc(var(--ex-dock-h, 130px) + 12px); }
 html.has-ex-dock .mars-lab__main { padding-bottom: calc(var(--ex-dock-h, 130px) + 1.25rem); }
 html.has-ex-dock .ex-ctl { display: block; }                    /* only the Poisson checkbox is left */
+/* 03-D (R9): where the dock will be (the query js/explorer.js uses), the five
+   blocks are not shown in the page before the script has moved them into it,
+   so the page does not jump when it does. Once docked they are no longer in
+   #ex-ctl and this matches nothing; with scripts off they stay in the page. */
+@media (max-width: 640px) and (min-height: 560px) and (scripting: enabled) {
+  #demo-0:not([hidden]) #ex-ctl { display: block; }
+  #ex-ctl > .ex-ctl__item { display: none; }
+}

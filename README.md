@@ -439,6 +439,62 @@ failure. The seven mutations that 03-B's acceptance found it blind to
 (`build_instructions/review/03B/acceptance/mymut.py`, B1 to B7) now make it
 exit 1.
 
+### The Scene simulator's engine and the thirteenth and fourteenth gates (stage SS-A)
+
+No page uses these files yet: `/demos/` still shows the *Scene simulator* as
+"coming soon". The rules are status §3.9.
+
+| File | What it is |
+|---|---|
+| `tools/scene_model.py` | **The definition**: image and depth map → signal map and delay map; a reader (and a small writer) for grey PNG with 8 or 16 bits; the sampler, from the maps, a table, `B`, `N` and a seed to a histogram cube. numpy only |
+| `demos/js/scene-model.js` | The same rules in JavaScript, no DOM access. A page and a Worker load it after `explorer-model.js` and get `MarsSceneModel`; Node gets it from `require()`. Its header shows the Worker calls |
+| `tools/fixtures/scene_parity.json`, `tools/fixtures/scene/*.png` | Fixtures written by `scene_model.py` |
+| `demos/data/scenes/` | Four example scenes from the Middlebury stereo datasets, and `scenes.json`: sources with sha256, crop, depth formula, terms of use, credit lines |
+| `tools/build_scene_examples.py` | Builds that folder |
+
+```bash
+node tools/check_scene_sampler.js                  # Node >= 18; writes nothing
+python3 tools/build_scene_examples.py --check      # writes nothing, needs no sources
+```
+
+The **thirteenth gate** (`check_scene_sampler.js`) makes `scene-model.js`
+reproduce the fixtures **bit for bit**: random streams, alias tables, pixel
+scalars, 44 small cubes, the same cubes from other row splits (as Workers
+sample them), every shipped scene from its files to the whole cube, 24 PNG
+files (six must be refused) and 33 scene-rule cases. It also samples 20,000
+pixels at each of ten settings and compares mean, variance and timing with the
+table. One bound of §3.9 is printed as `FAILED BOUND` on every run: at
+`S` 9.2, `B` 0.2 the count's standard deviation is 0.3, and rounding a draw to
+an integer moves its mean by 0.03 counts, more than four standard errors. The
+gate fails if any other bound fails, or if that one stops failing.
+
+Two things to know before editing either model file:
+
+- **The order of the floating-point operations is part of the rule.** A sum
+  taken in another order fails the gate.
+- **`log`, `exp` and `cos` are written out** (after fdlibm) in both files,
+  because the libraries of Python and of the browsers differ in the last bit
+  for 2 to 10 % of the arguments. Do not replace them with `Math.log` or
+  `math.log`. With them the cube is the same in Python, Node, Chrome, Firefox
+  and WebKit.
+
+The **fourteenth gate** (`build_scene_examples.py --check`) checks every file
+of `scenes.json` (bytes, sha256, size, bit depth, value range), the credit
+lines and source URLs, the byte budgets, and that nothing else is in the
+folder.
+
+To change the example set, rebuild the scenes and then the fixtures, because
+the thirteenth gate knows each shipped scene's cube. The downloads are kept
+outside this repo:
+
+```bash
+python3 tools/build_scene_examples.py --sources ../../build_instructions/review/SSA/sources/middlebury --only reindeer art cones teddy
+python3 tools/scene_model.py --fixtures
+```
+
+Remove the files of a dropped scene by hand; `--check` names them. If the
+number of scenes changes, change `scenes` in the gate's `COUNTS` too.
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this
@@ -555,6 +611,12 @@ demos/css/explorer.css  the demo lab's styles + @font-face (03-B)
 assets/fonts/           webfonts with their OFL texts: Poppins, Inter (10b);
                         IBM Plex Sans, STIX Two Text Italic, /demos/ only (03-B)
 tools/check_explorer_parity.js  the twelfth gate: the page's JS against the fixtures (03-B)
+tools/scene_model.py    the Scene simulator's rules and fixtures: the definition (SS-A)
+demos/js/scene-model.js  the same rules for the page, a Worker and Node (SS-A)
+tools/check_scene_sampler.js  the thirteenth gate: the JS against the fixtures (SS-A)
+tools/fixtures/scene_parity.json, tools/fixtures/scene/  those fixtures (SS-A)
+tools/build_scene_examples.py  the example scenes, --check is the fourteenth gate (SS-A)
+demos/data/scenes/      four example scenes + scenes.json with their provenance (SS-A)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -1074,3 +1136,11 @@ Each build stage appends one line here.
   pixel-identical in the 67 states, rotation, resizing and the Scene
   simulator as in `v3.0`, all twelve gates. Merged into `main` (`--no-ff`)
   and tagged `v3.0.1`. Review pack: `build_instructions/review/03D/`.
+- **Stage SS-A — the Scene simulator's engine (2026-12-28), no page change.**
+  The scene rule, a grey-PNG reader for 8 and 16 bits and the sampler, defined
+  in `tools/scene_model.py` and mirrored in `demos/js/scene-model.js`; four
+  example scenes from the Middlebury stereo datasets; the thirteenth gate
+  (bit equality with the Python fixtures) and the fourteenth (the example
+  scenes). The same cube comes out of Python, Node, Chrome, Firefox and
+  WebKit. Branch `scene-sim-dev`, not pushed. Measurements and review pack:
+  `build_instructions/review/SSA/`.

@@ -461,12 +461,18 @@ The **thirteenth gate** (`check_scene_sampler.js`) makes `scene-model.js`
 reproduce the fixtures **bit for bit**: random streams, alias tables, pixel
 scalars, 44 small cubes, the same cubes from other row splits (as Workers
 sample them), every shipped scene from its files to the whole cube, 24 PNG
-files (six must be refused) and 33 scene-rule cases. It also samples 20,000
-pixels at each of ten settings and compares mean, variance and timing with the
-table. One bound of §3.9 is printed as `FAILED BOUND` on every run: at
-`S` 9.2, `B` 0.2 the count's standard deviation is 0.3, and rounding a draw to
-an integer moves its mean by 0.03 counts, more than four standard errors. The
-gate fails if any other bound fails, or if that one stops failing.
+files (six must be refused) and 44 scene-rule cases, eleven of them on the
+range of a depth map (0.5th to 99.5th percentile, §3.9, scene rule, step 5).
+It also samples 20,000 pixels at each of ten settings. The mean and the
+variance of the counts must lie within four standard errors of those of the
+**rounded draw** `max(0, rint(mean + sd·Z))`, which is what the sampler draws,
+and the timing within a total-variation distance of 0.006 of the table where
+the pooled histogram holds at least 8,000 registrations per time bin. The
+distance of the sampled mean from the **table's** mean is printed (`z(table)`)
+and not bounded: at `S` 9.2, `B` 0.2 the count's standard deviation is 0.3,
+and rounding a draw to an integer moves its mean by 0.03 counts, about ten
+standard errors. Until SS-B the gate bounded that distance and reported this
+one point as failed.
 
 Two things to know before editing either model file:
 
@@ -483,12 +489,16 @@ of `scenes.json` (bytes, sha256, size, bit depth, value range), the credit
 lines and source URLs, the byte budgets, and that nothing else is in the
 folder.
 
+An example's depth file keeps the whole range of its values, 1 the nearest and
+65535 the farthest. Whoever reads it applies step 5, as for an uploaded depth
+map.
+
 To change the example set, rebuild the scenes and then the fixtures, because
 the thirteenth gate knows each shipped scene's cube. The downloads are kept
 outside this repo:
 
 ```bash
-python3 tools/build_scene_examples.py --sources ../../build_instructions/review/SSA/sources/middlebury --only reindeer art cones teddy
+python3 tools/build_scene_examples.py --sources ../../build_instructions/review/SSA/sources/middlebury --only reindeer art moebius teddy
 python3 tools/scene_model.py --fixtures
 ```
 

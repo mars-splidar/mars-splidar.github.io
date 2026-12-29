@@ -277,12 +277,23 @@ def fill_depth(d, W: int, H: int) -> tuple[list[float], int]:
     return d, n
 
 
-def relative_depth(d, bright_near: bool = False) -> list[float]:
-    lo, hi = min(d), max(d)
+def relative_depth(d, bright_near: bool = False) -> dict:
+    """{'rel', 'lo', 'hi', 'below', 'above'}: 0 nearest .. 1 farthest (3.9, step 5).
+
+    The range runs from the 0.5th to the 99.5th percentile, so a few stray
+    values do not set it: of the n values in ascending order, lo is number k
+    and hi number n - 1 - k, k = floor((n - 1) / 200). `below` and `above` are
+    how many values lie outside; those are clipped. 0.5 everywhere if hi = lo.
+    `bright_near` turns the clipped map round.
+    """
+    v = sorted(d)
+    k = (len(v) - 1) // 200
+    lo, hi = v[k], v[len(v) - 1 - k]
+    out = {"lo": lo, "hi": hi, "below": sum(1 for x in d if x < lo), "above": sum(1 for x in d if x > hi)}
     if hi == lo:
-        return [0.5] * len(d)
-    rel = [(v - lo) / (hi - lo) for v in d]
-    return [1.0 - v for v in rel] if bright_near else rel
+        return {"rel": [0.5] * len(v), **out}
+    rel = [clamp((x - lo) / (hi - lo), 0.0, 1.0) for x in d]
+    return {"rel": [1.0 - x for x in rel] if bright_near else rel, **out}
 
 
 def depth_limits(delay_range) -> tuple[float, float]:
@@ -700,14 +711,16 @@ def made_scene(c: dict) -> dict:
     if resample_area_np(lum, W, H).tobytes() != np.array(small).tobytes():
         raise AssertionError("resample_area_np differs from resample_area")
     S = signal_map(relative_signal(small), c["S"])
-    filled, dc = 0, c["depth"]
+    filled, below, above, dc = 0, 0, 0, c["depth"]
     if dc is None:
         rel = [0.5] * (W * H)
     else:
         dw, dh = dc["w"], dc["h"]
         dp = made_pixels(dw, dh, dc["seed"], dc["block"])
         if dc["kind"] == "grey16":
-            v = (dp >> 16) | 1
+            v = dc["base"] + (dp >> 16) % dc["span"] if "span" in dc else (dp >> 16) | 1
+            for first, step, n, value in dc.get("strays", []):
+                v.reshape(-1)[first:first + step * n:step] = value
             for x0, y0, x1, y1 in dc["holes"]:
                 v[y0:y1, x0:x1] = 0
             d = depth_values(v.ravel().tolist(), 16)
@@ -716,11 +729,13 @@ def made_scene(c: dict) -> dict:
         else:
             d = [luma(v & 255, v >> 8 & 255, v >> 16 & 255) for v in dp.ravel().tolist()]
         d, filled = fill_depth(resample_nearest(d, dw, dh, W, H), W, H)
-        rel = relative_depth(d, c["bright_near"])
+        r = relative_depth(d, c["bright_near"])
+        rel, below, above = r["rel"], r["below"], r["above"]
     m = em.load_manifest()
     tau = delay_map(rel, c["near"], c["far"])
     return {**c, "expect": {
         "W": W, "H": H, "signal_sha256": sha_f64(S), "delay_sha256": sha_f64(tau), "filled": filled,
+        "below": below, "above": above,
         "clamped_S": count_clamped(S, m["grids"]["S"][0], m["grids"]["S"][-1]),
         "clamped_tau": count_clamped(tau, *em.delay_range(m, c["sigma_t_ns"]))}}
 
@@ -770,6 +785,24 @@ def scene_rule_cases() -> list[dict]:
     add("clamped signal and delay", 300, 200, ("grey16", 300, 200, 10), near=1.0, far=14.5, S=14.0)
     add("signal 0", 300, 200, ("grey8", 300, 200, 10), S=0.0)
     add("extreme shape 1000 x 63", 1000, 63, ("grey8", 1000, 63, 10))
+
+    # step 5: the 0.5th and 99.5th percentile. Depth values base .. base + span - 1, then
+    # strays: [first index, step, how many, value]. 128 x 128 clips k = 81 values at each end
+    def range_case(name, strays, *, side=(128, 128), base=20000, span=4000, block=1, bright=False):
+        w, h = side
+        add(name, w, h, ("grey16", w, h, block), block=1, bright=bright)
+        out[-1]["depth"].update(base=base, span=span, strays=strays)
+    range_case("range: stray values at the far end", [[37, 211, 40, 65535]])
+    range_case("range: stray values at the near end", [[37, 211, 40, 1]])
+    range_case("range: stray values at both ends", [[37, 211, 30, 1], [90, 171, 50, 65535]])
+    range_case("range: as many strays as are clipped, at both ends", [[5, 97, 81, 1], [50, 97, 81, 65535]])
+    range_case("range: one stray more than is clipped, at both ends", [[5, 97, 82, 1], [50, 97, 82, 65535]])
+    range_case("range: strays at both ends, bright means near", [[37, 211, 30, 1], [90, 171, 50, 65535]], bright=True)
+    range_case("range: the two percentiles are equal, with strays", [[37, 211, 20, 1], [90, 171, 25, 65535]], base=30000, span=1)
+    range_case("range: the same, bright means near", [[37, 211, 20, 1], [90, 171, 25, 65535]], base=30000, span=1, bright=True)
+    range_case("range: 196 values, nothing clipped", [[3, 1, 1, 1], [100, 1, 1, 65535]], side=(14, 14))
+    range_case("range: 200 values, nothing clipped", [[3, 1, 1, 1], [100, 1, 1, 65535]], side=(20, 10))
+    range_case("range: 208 values, one clipped at each end", [[3, 1, 1, 1], [100, 1, 1, 65535]], side=(26, 8))
     return out
 
 
@@ -841,8 +874,9 @@ def _scene_rows(job):
 def load_scene(entry: dict, S: float, near: float, far: float, scenes_dir: Path = SCENES_DIR):
     """(signal map, delay map, W, H) of a shipped example, from its two PNG files."""
     s, d = (decode_grey_png((scenes_dir / entry["files"][k]["file"]).read_bytes()) for k in ("signal", "depth"))
-    return (signal_map(relative_signal([float(v) for v in s["samples"]]), S),
-            delay_map(relative_depth(depth_values(d["samples"], 16)), near, far), s["width"], s["height"])
+    r = relative_depth(depth_values(d["samples"], 16))
+    return (signal_map(relative_signal([float(v) for v in s["samples"]]), S), delay_map(r["rel"], near, far),
+            s["width"], s["height"], [r["below"], r["above"]])
 
 
 def write_fixtures() -> None:
@@ -983,17 +1017,17 @@ def write_fixtures() -> None:
         scenes = []
         for e, sg in runs:
             c = {"id": e["id"], "td_ns": 75, "sigma_t_ns": sg, "S": 8.0, "B": 0.5, "N": 200, "near": 3.2, "far": 11.8, "seed": 1}
-            S, tau, W, H = load_scene(e, c["S"], c["near"], c["far"])
+            S, tau, W, H, clipped = load_scene(e, c["S"], c["near"], c["far"])
             cuts = list(range(0, H, 8)) + [H]
-            scenes.append((c, S, tau, W, H, ex.map(_scene_rows, [(c, S, tau, W, H, a, b) for a, b in zip(cuts, cuts[1:])])))
+            scenes.append((c, S, tau, W, H, clipped, ex.map(_scene_rows, [(c, S, tau, W, H, a, b) for a, b in zip(cuts, cuts[1:])])))
         fx["scene_rule"], fx["cubes"], fx["scenes"] = list(rule), list(small), []
-        for c, S, tau, W, H, rows in scenes:
+        for c, S, tau, W, H, clipped, rows in scenes:
             hs, total = hashlib.sha256(), 0
             for b, n in rows:
                 hs.update(b)
                 total += n
             fx["scenes"].append({**c, "expect": {"W": W, "H": H, "signal_sha256": sha_f64(S), "delay_sha256": sha_f64(tau),
-                                                 "registrations": total, "cube_sha256": hs.hexdigest()}})
+                                                 "below": clipped[0], "above": clipped[1], "registrations": total, "cube_sha256": hs.hexdigest()}})
 
     # one case per line
     lines = []

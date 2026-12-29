@@ -10,8 +10,10 @@ sources.json, which records where each file came from and when. Per scene this
 writes to demos/data/scenes/ (or --out):
 
   <id>_signal.png  8-bit grey, rint(255 g), g the relative brightness (3.9, step 2)
-  <id>_depth.png   16-bit grey, 1 + rint(65534 rel), rel the relative depth, 0 the
-                   nearest point; no pixel is 0 (no missing value)
+  <id>_depth.png   16-bit grey, 1 + rint(65534 rel), rel the depth over its whole
+                   range, 0 the nearest point; no pixel is 0 (no missing value).
+                   The range from the 0.5th to the 99.5th percentile (3.9, step 5)
+                   is taken by whoever reads the file, as for an uploaded depth map
   <id>_view.jpg    colour, 256 x 256, for display only
   scenes.json      the files with bytes and sha256, and the provenance
 
@@ -47,7 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scene_model as sm  # noqa: E402
 
 OUT = sm.SCENES_DIR
-SHIPPED = ("reindeer", "art", "cones", "teddy")
+SHIPPED = ("reindeer", "art", "moebius", "teddy")
 VERSION = 1
 PAGE = "https://vision.middlebury.edu/stereo/data/"
 CREDIT = {
@@ -128,7 +130,8 @@ def build_scene(sid: str, sources: Path, record: dict, out: Path) -> dict:
     g = sm.relative_signal(sm.resample_area([sm.luma(*px) for px in img.reshape(-1, 3).tolist()], side, side, W, H))
     d = [depth(v) if v else math.nan for v in dis.ravel().tolist()]
     d, filled = sm.fill_depth(sm.resample_nearest(d, side, side, W, H), W, H)
-    rel = sm.relative_depth(d)
+    lo, hi = min(d), max(d)
+    rel = [(v - lo) / (hi - lo) for v in d]                            # the whole range; step 5 is the reader's
     sig = [sm.rint(255 * v) for v in g]
     dep = [1 + sm.rint(65534 * v) for v in rel]
     buf = io.BytesIO()

@@ -242,16 +242,21 @@
     return { depth: o, filled: n };
   }
 
-  /* 0 nearest .. 1 farthest; 0.5 everywhere if the map is flat */
+  /* { rel, lo, hi, below, above }: 0 nearest .. 1 farthest. The range runs from
+     the 0.5th to the 99.5th percentile, so a few stray values do not set it: of
+     the n values in ascending order, lo is number k and hi number n - 1 - k,
+     k = floor((n - 1) / 200). The `below` and `above` values outside are
+     clipped. 0.5 everywhere if hi = lo. brightNear turns the clipped map round. */
   function relativeDepth(d, brightNear) {
-    var lo = Infinity, hi = -Infinity, o = new Float64Array(d.length), k;
-    for (k = 0; k < d.length; k++) { if (d[k] < lo) lo = d[k]; if (d[k] > hi) hi = d[k]; }
-    if (hi === lo) return o.fill(0.5);
-    for (k = 0; k < d.length; k++) {
-      var r = (d[k] - lo) / (hi - lo);
+    var n = d.length, v = Float64Array.from(d).sort(), cut = Math.floor((n - 1) / 200), lo = v[cut], hi = v[n - 1 - cut];
+    var o = new Float64Array(n), below = 0, above = 0, k;
+    for (k = 0; k < n; k++) {
+      if (d[k] < lo) below++;
+      if (d[k] > hi) above++;
+      var r = hi === lo ? 0.5 : clamp((d[k] - lo) / (hi - lo), 0, 1);
       o[k] = brightNear ? 1 - r : r;
     }
-    return o;
+    return { rel: o, lo: lo, hi: hi, below: below, above: above };
   }
 
   /* the nearest and farthest depth, m, in whole decimetres inside a delay range (ns) */

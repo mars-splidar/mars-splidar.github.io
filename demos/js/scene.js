@@ -195,7 +195,7 @@
         setScene({ example: i, name: name, W: r[0].width, H: r[0].height, g: SM.relativeSignal(r[0].samples), depth: SM.depthValues(r[1]),
                    filled: 0, stretched: false, view: picture, aspect: 1, imageFile: "", depthFile: "" });
         fold(true);
-      }).catch(function (e) { warn(e); if (n === asked) back(unreadable(name)); });
+      }).catch(function (e) { warn(e); if (n === asked) back(said(name + " did not load. Reload the page to try again.")); });
   }
   /* an image, alone or with the depth map dropped beside it or waiting for it */
   function useImage(file, pair) {

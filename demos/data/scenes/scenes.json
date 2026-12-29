@@ -1,0 +1,288 @@
+{
+ "version": 1,
+ "made_by": "tools/build_scene_examples.py",
+ "terms": "The datasets page grants permission to use and publish all its images and disparity maps, and requests a citation of the paper of the set used.",
+ "terms_url": "https://vision.middlebury.edu/stereo/data/",
+ "signal": "8-bit grey: signal relative to the brightest pixel, value / largest value",
+ "depth": "16-bit grey, 1 to 65535: relative depth, 1 the nearest point, 65535 the farthest",
+ "scenes": [
+  {
+   "id": "reindeer",
+   "name": "Reindeer",
+   "W": 128,
+   "H": 128,
+   "files": {
+    "signal": {
+     "file": "reindeer_signal.png",
+     "bytes": 10847,
+     "sha256": "d9910f95361835c367df0be55869ebea0c577530bc09b514959d05d4c7d8d798",
+     "bit_depth": 8
+    },
+    "depth": {
+     "file": "reindeer_depth.png",
+     "bytes": 8819,
+     "sha256": "24c26cdcbc820e943932308cfe7ae414ac6b922e81bffffe9ff5872186c66ada",
+     "bit_depth": 16
+    },
+    "view": {
+     "file": "reindeer_view.jpg",
+     "bytes": 14854,
+     "sha256": "aae1efa2a7f190039158906b0e3a04e9ee45c05314f86ba13425ccd622e7c27f",
+     "width": 256,
+     "height": 256
+    }
+   },
+   "credit": "Scene from the Middlebury stereo datasets (Scharstein and Pal, CVPR 2007).",
+   "cite": "D. Scharstein and C. Pal. Learning conditional random fields for stereo. CVPR 2007. (The page also offers: H. Hirschmueller and D. Scharstein. Evaluation of cost functions for stereo matching. CVPR 2007.)",
+   "dataset": "Middlebury stereo datasets, 2005",
+   "year": 2005,
+   "dataset_page": "https://vision.middlebury.edu/stereo/data/scenes2005/",
+   "sources": [
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Reindeer/Illum1/Exp1/view1.png",
+     "bytes": 521272,
+     "sha256": "5ea5e4a8d8a75973d4d2159866c94f2e22580b70e280a801381d1389afea5d09",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Reindeer/disp1.png",
+     "bytes": 43532,
+     "sha256": "0d2b8a1725006b47f42b28393ccc58ceafb68aa246e21b51456f8a696a8baa88",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Reindeer/dmin.txt",
+     "bytes": 4,
+     "sha256": "94ea0504da906138495e412400707ebec1f315c58330820504f132152150f828",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    }
+   ],
+   "crop": {
+    "x": 58,
+    "y": 0,
+    "width": 555,
+    "height": 555,
+    "of": [
+     671,
+     555
+    ]
+   },
+   "depth_constants": {
+    "disparity_scale": 1,
+    "focal_length_px": 3740,
+    "baseline_mm": 160,
+    "dmin": 230,
+    "note": "half-size images; the intensities and dmin are the full-size ones"
+   },
+   "depth_formula": "depth_mm = 3740 * 160 / (intensity + dmin), disparities in full-size pixels; intensity 0 is unknown",
+   "filled_share": 0.0073
+  },
+  {
+   "id": "art",
+   "name": "Art",
+   "W": 128,
+   "H": 128,
+   "files": {
+    "signal": {
+     "file": "art_signal.png",
+     "bytes": 11527,
+     "sha256": "80f4d2a893dd17d407941c0c54c089f57ce626d8a37851ec00b9a3c030e34987",
+     "bit_depth": 8
+    },
+    "depth": {
+     "file": "art_depth.png",
+     "bytes": 9329,
+     "sha256": "89d9bcb13fd0a84d00e29011e44a321cb2518875693d2f164691715c26349150",
+     "bit_depth": 16
+    },
+    "view": {
+     "file": "art_view.jpg",
+     "bytes": 17796,
+     "sha256": "42fc798e9a9a61be2a7466ecec72d5da29b167ece08750932bfe43c3646ab461",
+     "width": 256,
+     "height": 256
+    }
+   },
+   "credit": "Scene from the Middlebury stereo datasets (Scharstein and Pal, CVPR 2007).",
+   "cite": "D. Scharstein and C. Pal. Learning conditional random fields for stereo. CVPR 2007. (The page also offers: H. Hirschmueller and D. Scharstein. Evaluation of cost functions for stereo matching. CVPR 2007.)",
+   "dataset": "Middlebury stereo datasets, 2005",
+   "year": 2005,
+   "dataset_page": "https://vision.middlebury.edu/stereo/data/scenes2005/",
+   "sources": [
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Art/Illum1/Exp1/view1.png",
+     "bytes": 541879,
+     "sha256": "10fff49b19d9ee47a28308d10c15fc82dd4ad2d15780f23362a414a987cfeeae",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Art/disp1.png",
+     "bytes": 44669,
+     "sha256": "be77555d6abe82ba1c80bdb0b374136591538faccb7c09d18fd67872740d8abb",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Art/dmin.txt",
+     "bytes": 3,
+     "sha256": "27badc983df1780b60c2b3fa9d3a19a00e46aac798451f0febdca52920faaddf",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    }
+   ],
+   "crop": {
+    "x": 70,
+    "y": 0,
+    "width": 555,
+    "height": 555,
+    "of": [
+     695,
+     555
+    ]
+   },
+   "depth_constants": {
+    "disparity_scale": 1,
+    "focal_length_px": 3740,
+    "baseline_mm": 160,
+    "dmin": 200,
+    "note": "half-size images; the intensities and dmin are the full-size ones"
+   },
+   "depth_formula": "depth_mm = 3740 * 160 / (intensity + dmin), disparities in full-size pixels; intensity 0 is unknown",
+   "filled_share": 0.0023
+  },
+  {
+   "id": "moebius",
+   "name": "Moebius",
+   "W": 128,
+   "H": 128,
+   "files": {
+    "signal": {
+     "file": "moebius_signal.png",
+     "bytes": 11090,
+     "sha256": "25f7069c0db1c44a03111ab0e2ea57b1ccae18c1c1094a4ed71f5f4174482397",
+     "bit_depth": 8
+    },
+    "depth": {
+     "file": "moebius_depth.png",
+     "bytes": 8799,
+     "sha256": "353e95cfbf6d3e786feeedc97ef3a728b00422c6184a139285997d1696c7cbb9",
+     "bit_depth": 16
+    },
+    "view": {
+     "file": "moebius_view.jpg",
+     "bytes": 16483,
+     "sha256": "65ab1c387aaa704ca1173c4de217e648e95237c9259954833bff03dd8d500c37",
+     "width": 256,
+     "height": 256
+    }
+   },
+   "credit": "Scene from the Middlebury stereo datasets (Scharstein and Pal, CVPR 2007).",
+   "cite": "D. Scharstein and C. Pal. Learning conditional random fields for stereo. CVPR 2007. (The page also offers: H. Hirschmueller and D. Scharstein. Evaluation of cost functions for stereo matching. CVPR 2007.)",
+   "dataset": "Middlebury stereo datasets, 2005",
+   "year": 2005,
+   "dataset_page": "https://vision.middlebury.edu/stereo/data/scenes2005/",
+   "sources": [
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Moebius/Illum1/Exp1/view1.png",
+     "bytes": 552472,
+     "sha256": "c4dfe2f0688e11ed7a40493b00c3b5d038165a4d26b8c20a57f5cfbd5bf6032d",
+     "retrieved_utc": "2026-12-28T19:15:21Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Moebius/disp1.png",
+     "bytes": 43677,
+     "sha256": "cb74a25b5a70a70257dd4cf28dda746645cd84e82c6121f6ac1de6461db1629b",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Moebius/dmin.txt",
+     "bytes": 5,
+     "sha256": "74234df06346be5b8fcd66762a3d7b105d9946191845a22fc531097e7e68565c",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    }
+   ],
+   "crop": {
+    "x": 70,
+    "y": 0,
+    "width": 555,
+    "height": 555,
+    "of": [
+     695,
+     555
+    ]
+   },
+   "depth_constants": {
+    "disparity_scale": 1,
+    "focal_length_px": 3740,
+    "baseline_mm": 160,
+    "dmin": 200,
+    "note": "half-size images; the intensities and dmin are the full-size ones"
+   },
+   "depth_formula": "depth_mm = 3740 * 160 / (intensity + dmin), disparities in full-size pixels; intensity 0 is unknown",
+   "filled_share": 0.0048
+  },
+  {
+   "id": "teddy",
+   "name": "Teddy",
+   "W": 128,
+   "H": 128,
+   "files": {
+    "signal": {
+     "file": "teddy_signal.png",
+     "bytes": 11448,
+     "sha256": "4896a720cb0fa3b0f9ccf11e267af8e82b26917dde46bb7def0d5a73a5bfffa0",
+     "bit_depth": 8
+    },
+    "depth": {
+     "file": "teddy_depth.png",
+     "bytes": 9120,
+     "sha256": "a831d5a02eb4cb843cff5a349cfc5b58dc60968bd2b8cdc31353b36339888d31",
+     "bit_depth": 16
+    },
+    "view": {
+     "file": "teddy_view.jpg",
+     "bytes": 19541,
+     "sha256": "79325652ec33749550a0ae582f5a8709aad131ce772c2f4f9a619632096215c3",
+     "width": 256,
+     "height": 256
+    }
+   },
+   "credit": "Scene from the Middlebury stereo datasets (Scharstein and Szeliski, CVPR 2003).",
+   "cite": "D. Scharstein and R. Szeliski. High-accuracy stereo depth maps using structured light. CVPR 2003, volume 1, pages 195-202.",
+   "dataset": "Middlebury stereo datasets, 2003",
+   "year": 2003,
+   "dataset_page": "https://vision.middlebury.edu/stereo/data/scenes2003/",
+   "sources": [
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/im2.png",
+     "bytes": 342036,
+     "sha256": "092142723fd63f1f4867daaf66d85e8228a4fe2c704becd0091b7b599e618f00",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    },
+    {
+     "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/disp2.png",
+     "bytes": 26939,
+     "sha256": "695e92dd08819e82e22a0001cd5a34e67859246475db5df38a0ab55e66d1f412",
+     "retrieved_utc": "2026-12-28T19:15:20Z"
+    }
+   ],
+   "crop": {
+    "x": 37,
+    "y": 0,
+    "width": 375,
+    "height": 375,
+    "of": [
+     450,
+     375
+    ]
+   },
+   "depth_constants": {
+    "disparity_scale": 4,
+    "focal_length_px": null,
+    "baseline_mm": null,
+    "dmin": null,
+    "note": "the page of the 2003 sets gives no focal length, baseline or offset; no offset is assumed"
+   },
+   "depth_formula": "depth = 1 / (intensity / 4), up to a constant factor, which cancels in the relative depth; intensity 0 is unknown",
+   "filled_share": 0.0217
+  }
+ ]
+}

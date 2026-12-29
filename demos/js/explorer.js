@@ -392,10 +392,12 @@
     onMq();
   }
   document.addEventListener("mars:demo", dockSpace);
+  /* SS-B: plots drawn while the panel was hidden (the page opened at #demo-1) have no size */
+  document.addEventListener("mars:demo", function (ev) { if (ev.detail === 0) schedule(ALL); });
   /* a control that takes focus under the dock is scrolled above it (the
      browsers do not all honour scroll-padding-bottom when focus moves) */
   document.addEventListener("focusin", function (ev) {
-    if (!docked || dock.contains(ev.target) || !ev.target.getBoundingClientRect) return;
+    if (!docked || $("demo-0").hidden || dock.contains(ev.target) || !ev.target.getBoundingClientRect) return;
     var r = ev.target.getBoundingClientRect(), top = dock.getBoundingClientRect().top - 12;
     if (r.bottom > top) window.scrollTo({ top: window.pageYOffset + r.bottom - top, behavior: "instant" });
   });

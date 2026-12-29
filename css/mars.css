@@ -164,7 +164,8 @@
 .mars-card,
 .mars-eq,
 .mars-media__frame,
-#explorer-root {
+#explorer-root,
+#scene-root {
   --aged-fg: var(--aged-text);
 }
 

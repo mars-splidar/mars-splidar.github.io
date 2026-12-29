@@ -1,0 +1,231 @@
+/* ==========================================================================
+   The Scene simulator (stage SS-B), the demo lab's second demo. Loaded by
+   /demos/ only, after css/mars.css and css/explorer.css. It reuses the
+   explorer's control classes (.ex-row, .ex-val, .ex-sub, .ex-seg, .ex-chk,
+   .ex-btn, .ex-dock, .ex-status, .ex-foot) and adds the simulator's own (.ss-*).
+   Every selector here starts at #demo-1 or names an .ss- class or id, so the
+   explorer is not touched. Tokens are the site's; #scene-root is on the
+   mint-surface list of css/mars.css. Layout and look: guide 0.10 and
+   build_instructions/review/concepts/scene_simulator/standalone/.
+   ========================================================================== */
+
+/* what css/explorer.css says for #demo-0 */
+#demo-1 { font-size: 0.9375rem; line-height: 1.5; }
+#demo-1 h1,
+#demo-1 h2,
+#demo-1 h3 { font-family: var(--lab-font); font-weight: 600; letter-spacing: -0.005em; }
+#demo-1 h1 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin: 0 0 0.3rem; }
+#demo-1 var { font-family: var(--lab-math); font-style: italic; font-size: 1.12em; line-height: 1; }
+#demo-1 sub { font-size: max(12px, 0.8em); line-height: 0; }    /* no text below 12 px */
+#demo-1 button,
+#demo-1 input { font: inherit; }
+#demo-1 input[type="range"] { display: block; width: 100%; margin: 0.3rem 0 0; accent-color: var(--aged); height: 22px; }
+
+.ss-lead { margin: 0 0 0.9rem; max-width: 84ch; font-size: 0.875rem; line-height: 1.45; color: var(--grey); }
+
+/* ---- the mint panel: three white cards, top to bottom ---- */
+.ss { background: var(--mint); border-radius: 6px; padding: clamp(0.7rem, 1.5vw, 1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.ss-card { background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 0.7rem 0.85rem 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.ss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.ss-head h2 { margin: 0; font-size: 0.9375rem; }
+.ss-num {
+  flex: none; width: 22px; height: 22px; border-radius: 4px; background: var(--ink); color: #fff;
+  font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; display: grid; place-items: center;
+}
+.ss-num--green { background: var(--green); }
+.ss-by { font-weight: 500; color: var(--green); }
+.ss-head__note { margin-left: auto; min-width: 0; font-size: 0.75rem; color: var(--grey); overflow-wrap: anywhere; }
+.ss-draw { margin-left: auto; }
+.ss-btn--plain { background: #fff; font-weight: 500; }
+.ss-btn--plain:hover { background: var(--gold-soft); }
+#demo-1 .ex-btn:disabled { opacity: 0.45; cursor: default; }
+#demo-1 .ss-btn--plain:disabled:hover { background: #fff; }
+.ss-note { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--grey); max-width: 110ch; }
+
+/* ---- 1. the scene ---- */
+.ss-scene__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.ss-pick { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
+.ss-drop {
+  border: 1px dashed var(--aged); border-radius: 4px; background: var(--paper); padding: 0.6rem;
+  display: grid; grid-template-columns: 150px 150px minmax(0, 1fr); gap: 0.75rem; align-items: start;
+}
+.ss-drop.is-over { background: var(--gold-soft); border-style: solid; }
+.ss-thumb { margin: 0; display: grid; gap: 0.2rem; }
+/* a horizontal drag chooses, a vertical one scrolls the page */
+.ss-thumb canvas,
+.ss-frame canvas { display: block; width: 100%; aspect-ratio: 1 / 1; cursor: crosshair; touch-action: pan-y pinch-zoom; }
+.ss-thumb canvas { background: #e9ecea; border: 1px solid var(--rule); }
+.ss-thumb figcaption { font-size: 0.75rem; font-weight: 500; color: var(--dark); }
+.ss-thumb canvas:focus-visible,
+.ss-frame canvas:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ss-drop__text { display: grid; gap: 0.4rem; align-content: start; }
+.ss-drop__text h3,
+.ss-examples h3 { margin: 0; font-size: 0.8125rem; }
+.ss-drop__text p { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--grey); }
+.ss-drop__btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ss-file { position: relative; min-height: 32px; }                 /* the label of a real file input, which takes the focus */
+.ss-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.ss-file:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ss-examples { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-content: start; }
+.ss-ex-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.ss-ex {
+  appearance: none; margin: 0; padding: 3px 3px 4px; border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--dark);
+  display: grid; gap: 3px; justify-items: center; cursor: pointer;
+}
+.ss-ex img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: #e9ecea; }
+.ss-ex:hover { background: var(--gold-soft); }
+.ss-ex[aria-pressed="true"] { background: var(--gold); border-color: var(--aged); }
+.ss-msg { margin: 0; padding: 0.4rem 0.6rem; border-radius: 4px; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ss-msg[hidden] { display: none; }
+.ss-msg--info { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--dark); }
+.ss-msg--err { background: #fff; border: 1px solid var(--red); color: var(--red); }
+.ss-place { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.5rem 1.4rem; align-items: center; }
+.ss-range2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.4rem; }
+.ss-range2[hidden] { display: none; }
+.ss-place .ex-chk,
+.ss-hist__foot .ex-chk { align-items: center; }
+.ss-place .ex-chk input,
+.ss-hist__foot .ex-chk input { margin: 0; }
+.ss-fold { display: none; }                                         /* phones only */
+
+/* ---- 2. the sensor ---- */
+.ss-ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 0.6rem 1.3rem; align-items: start; }
+.ss-ctl .ex-seg { margin-top: 0.3rem; }
+.ss-dockhint { display: none; margin: 0; font-size: 0.75rem; color: var(--grey); }
+
+/* ---- 3. the cube ---- */
+.ss-view { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.ss-slice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.ss-viewsw { display: none; margin: 0; }                            /* phones only */
+.ss-frame { position: relative; background: var(--ink); line-height: 0; }
+.ss-empty {
+  position: absolute; inset: 0; margin: 0; padding: 0 12%; display: none; place-items: center; text-align: center;
+  color: #d7dbd9; font-size: 0.875rem; line-height: 1.5;
+}
+.ss[data-scene="none"] .ss-empty { display: grid; }
+.ss[data-scene="none"] .ss-thumb canvas,
+.ss[data-scene="none"] .ss-frame canvas,
+.ss[data-scene="none"] .ss-cv-hist { cursor: default; }
+.ss-status { top: auto; bottom: 0.5rem; right: 0.5rem; line-height: 1.5; }
+.ss-time { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+.ss-time.is-still { grid-template-columns: minmax(0, 1fr); }        /* reduced motion: no Play */
+#demo-1 .ss-time input[type="range"] { margin: 0; }
+.ss-time .ex-btn { min-width: 5.2rem; justify-content: center; }
+.ss-hist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+.ss-hist__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.1rem 1rem; }
+.ss-hist__head h3 { margin: 0; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ss-read { margin: 0; font-size: 0.8125rem; color: var(--dark); font-variant-numeric: tabular-nums; }
+.ss-read b { font-weight: 600; }
+.ss-cv-hist { display: block; width: 100%; height: 270px; cursor: ew-resize; touch-action: pan-y pinch-zoom; }
+.ss-legend { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; font-size: 0.75rem; color: var(--dark); }
+.ss-legend > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ss-legend > span[hidden] { display: none; }
+.ss-legend svg { flex: none; }
+.ss-hist__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.2rem 1rem; }
+.ss-hist__foot .ex-sub { margin: 0; }
+.ss-err { margin: 0; padding: 0.8rem 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 4px; font-size: 0.875rem; color: var(--dark); }
+.ss-err[hidden] { display: none; }
+/* a table on its way: the last pictures stay, dimmed; a table that failed: no picture */
+.ss[data-state="loading"][data-scene="ready"] .ss-frame canvas,
+.ss[data-state="loading"][data-scene="ready"] .ss-cv-hist,
+.ss[data-state="loading"][data-scene="ready"] #ss-lg-exp { opacity: 0.4; }
+.ss[data-state="error"] .ss-view { display: none; }
+
+/* ---- 641 to 1279 px: the examples under the drop area, the sensor in two rows ---- */
+@media (max-width: 1279.98px) {
+  .ss-pick { grid-template-columns: minmax(0, 1fr); }
+  .ss-ex-row { grid-template-columns: repeat(4, minmax(0, 96px)); }
+  .ss-ctl { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #ss-c-s, #ss-c-b, #ss-c-n { grid-column: span 2; }
+  #ss-c-td { grid-column: span 4; order: 1; }
+  #ss-c-sig { grid-column: span 2; order: 1; }
+  .ss-view { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 0.9rem; }
+  .ss-cv-hist { height: 250px; }
+  #ss-sensor .ss-head__note { margin-left: 0; flex-basis: 100%; }
+}
+@media (max-width: 960px) {
+  .ss-view { grid-template-columns: minmax(0, 1fr); }
+  .ss-slice { max-width: 420px; }
+  .ss-cv-hist { height: 190px; }
+  .ss-place { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- phones (<= 640 px), with the dock or held sideways without it ---- */
+@media (max-width: 640px) {
+  #demo-1 h1 { margin-bottom: 0.2rem; }
+  .ss-lead { font-size: 0.8125rem; margin-bottom: 0.6rem; }
+  .ss { padding: 0.5rem; gap: 0.5rem; }
+  .ss-card { padding: 0.5rem 0.6rem 0.6rem; gap: 0.5rem; }
+  .ss-drop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0.5rem; }
+  .ss-drop__text { grid-column: 1 / -1; }
+  .ss-drop__btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-file { min-height: 44px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; }
+  .ss-ex-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ss-range2 { grid-template-columns: minmax(0, 1fr); }
+  #demo-1 input[type="range"] { height: 44px; margin-top: 0; }
+  .ss-ctl .ex-seg button { min-height: 44px; }
+  .ss-place .ex-chk,
+  .ss-hist__foot .ex-chk { min-height: 44px; }
+  .ss-slice { max-width: none; }
+  .ss-cv-hist { height: 150px; }
+  .ss-read { font-size: 0.75rem; }
+  .ss-hist__foot .ex-sub { display: none; }                         /* the slider under the slice does it */
+  .ss-ctl { grid-template-columns: minmax(0, 1fr); }
+  #ss-c-s, #ss-c-b, #ss-c-n, #ss-c-td, #ss-c-sig { grid-column: auto; order: 0; }
+}
+
+/* ---- phones with the dock: the viewer first ----
+   The query js/scene.js uses. The layout hangs on it and not on a class the
+   script sets, and what the script moves (the controls into the dock, New
+   random draw under the histogram) is not shown before it is there: nothing
+   jumps when the script arrives after the first paint (03-D's rule, R9). */
+@media (max-width: 640px) and (min-height: 560px) {
+  #ss-place > .ss-range2,
+  #ss-ctl,
+  #ss-head-cube > .ss-draw { display: none; }
+  .ss-dockhint { display: block; }
+  #ss-sensor { gap: 0.2rem; }
+  #ss-sensor .ss-head__note,
+  #ss-scene .ss-head__note { display: none; }
+
+  /* step 1: open until an example is chosen, then one row */
+  .ss[data-scene="ready"] .ss-fold { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+  .ss-fold__cv { display: block; width: 44px; height: 44px; background: #e9ecea; border: 1px solid var(--rule); }
+  .ss-fold__name { font-size: 0.8125rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ss-scene.is-folded .ss-scene__body { display: none; }
+  .ss-thumb { display: none; }
+  .ss-drop { grid-template-columns: minmax(0, 1fr); }
+  .ss-place { display: block; }
+
+  /* step 3: the switch, the picture, the time row, the pixel, the histogram,
+     the legend, the box and New random draw, and the slice's caption last */
+  #ss-head-cube h2 { flex: 1 1 0; min-width: 0; }
+  .ss-view { gap: 0.2rem; }
+  .ss-slice,
+  .ss-hist { display: contents; }
+  #ss-sub-slice { order: 9; margin: 0; }
+  .ss-viewsw { display: grid; }
+  .ss-viewsw button { min-height: 44px; }
+  .ss-hist__head { line-height: 1.4; }
+  .ss-cv-hist { height: 128px; }
+  .ss-hist__foot { min-height: calc(88px + 0.2rem); }               /* two rows: room for the button the script puts there */
+  .ss-hist__foot .ex-chk { flex-basis: 100%; }
+
+  .ss-dock .ex-dock__tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.5fr); }
+  .ss-dock .ss-range2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9rem; }
+}
+html.has-ss-dock { scroll-padding-bottom: calc(var(--ss-dock-h, 130px) + 12px); }
+html.has-ss-dock .mars-lab__main { padding-bottom: calc(var(--ss-dock-h, 130px) + 1.25rem); }
+
+.ss-dock .ex-dock__tab b { white-space: nowrap; }
+/* 360 and 375 px: room for "12.9–13.4 m" on one line */
+@media (min-width: 360px) and (max-width: 389px) {
+  .ss-dock .ex-dock__tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.85fr); }
+}
+
+/* ---- 320 px phones ---- */
+@media (max-width: 359px) {
+  .ss-dock .ss-unit { display: none; }
+  #demo-1 .ss-viewsw button { font-size: 0.75rem; }
+  #demo-1 .ss-ex { font-size: 0.75rem; padding-inline: 1px; }        /* "Reindeer" stays inside its button */
+}

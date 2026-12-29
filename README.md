@@ -22,13 +22,14 @@ Three pages (v2, `v2.0`, 2026-10-23; one 960 px column since `v2.1`, 2026-10-27;
 demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
 zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
-`v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23):
+`v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23; the Scene
+simulator since `v3.1`, 2026-12-29):
 
 | Path | What it is |
 |---|---|
 | `index.html` | The lean main page, demo first (v2.2, v2.3, v2.4): the compact hero with the teaser, the cube slicer with preset notes, *In short* with the paper's Fig. 1 top half and its caption, then Accuracy, Efficiency (an animated schematic), Downstream (Poisson- vs MaRS-trained, SBR 0.6 and SBR 1.0, two independent sliders) and the count-model ablation (two-panel chart, then per SBR a row of originals and a row of 2× zooms), the film inline, Go deeper, BibTeX |
 | `details/index.html` | Method and full results: v1's seven technical bands, moved verbatim |
-| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
+| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator* (stage SS-B; since `v3.1`), which samples the histogram cube of an uploaded or example scene in the browser. `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
 
 **v2.3 in one paragraph (live 2026-10-30, tag `v2.3`).** The teaser keeps
 only its guide (two lines at ≥ 900 px). The slicer presets carry hints (*Try
@@ -78,6 +79,19 @@ page is as in `v3.0`. (R1) When the dashed *Poisson: … →* box would sit over
 the MaRS count curve, the count plot's top is raised just enough that the
 curve stays 4 px below the box (`drawCount` in `demos/js/explorer.js`);
 elsewhere the top stays at 1.12 × the peak, and at 1280 px nothing changes.
+
+**v3.1 in one paragraph (2026-12-29, tag `v3.1`; built by SS-A and SS-B,
+reviewed and merged by SS-C).** Guide §0.10: the *Scene simulator* is live as
+`#demo-1` of `/demos/`. A visitor uploads an image and its depth map, or picks
+one of four Middlebury examples, sets the sensor, and looks into the histogram
+cube MaRS samples in Web Workers: a time slice that sweeps through the laser
+period and the histogram of a chosen pixel. The same tables as the explorer's;
+an upload is sent nowhere. SS-C changed three things: an example that does not
+load says *name did not load. Reload the page to try again.*; the read-out for
+screen readers (`#ss-live-read`) is empty while a table loads or after one has
+failed; and below 360 px the examples' names are 12 px, so that *Reindeer*
+stays inside its button. The explorer, `/` and `/details/` are as in `v3.0.1`.
+Fourteen gates.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -400,8 +414,8 @@ next font in the stack, never to a missing glyph.
 
 ### The Single-pixel explorer and the twelfth gate (stage 03-B)
 
-`/demos/` holds two demos: the **Single-pixel explorer**, live, and the *Scene
-simulator*, coming soon. The explorer is four files:
+`/demos/` holds two demos: the **Single-pixel explorer** and the **Scene
+simulator** (next section). The explorer is four files:
 
 | File | What it is |
 |---|---|
@@ -438,6 +452,92 @@ its template (`timingSentence`, which 03-C moved, unchanged, from
 failure. The seven mutations that 03-B's acceptance found it blind to
 (`build_instructions/review/03B/acceptance/mymut.py`, B1 to B7) now make it
 exit 1.
+
+### The Scene simulator and the thirteenth and fourteenth gates (stages SS-A, SS-B)
+
+The page is `#demo-1` of `/demos/` (stage SS-B); its rules are status §3.9 and
+its copy guide §0.10.
+
+| File | What it is |
+|---|---|
+| `demos/js/scene.js` | The page: files and examples, scheduling, drawing, the phone dock. It holds no copy of a rule |
+| `demos/js/scene-worker.js` | The sampling Worker: loads the two model files, fills eight rows per message |
+| `demos/css/scene.css` | The simulator's styles, on top of `explorer.css`'s control classes |
+
+- **Until the panel is first shown it fetches nothing** but `scene.css`,
+  `scene-model.js` and `scene.js`. The example pictures carry `data-src` until
+  then. Workers start with the first scene.
+- **A sampling is one frozen job** (table, `B`, `N`, seed, maps). Do not read a
+  control's value while handing out rows, and send a Worker the table whenever
+  its last one had another key: otherwise a cube mixes two settings.
+- **An upload is sent nowhere.** No request may carry any part of a file.
+- **The phone layout hangs on the media query**, not on a class the script
+  sets, so that nothing moves when `scene.js` arrives after the first paint.
+- `audit_claims.py` checks the panel and the three scripts for what must and
+  must not be said (`check_scene_simulator`).
+
+The engine, from stage SS-A:
+
+| File | What it is |
+|---|---|
+| `tools/scene_model.py` | **The definition**: image and depth map → signal map and delay map; a reader (and a small writer) for grey PNG with 8 or 16 bits; the sampler, from the maps, a table, `B`, `N` and a seed to a histogram cube. numpy only |
+| `demos/js/scene-model.js` | The same rules in JavaScript, no DOM access. A page and a Worker load it after `explorer-model.js` and get `MarsSceneModel`; Node gets it from `require()`. Its header shows the Worker calls |
+| `tools/fixtures/scene_parity.json`, `tools/fixtures/scene/*.png` | Fixtures written by `scene_model.py` |
+| `demos/data/scenes/` | Four example scenes from the Middlebury stereo datasets, and `scenes.json`: sources with sha256, crop, depth formula, terms of use, credit lines |
+| `tools/build_scene_examples.py` | Builds that folder |
+
+```bash
+node tools/check_scene_sampler.js                  # Node >= 18; writes nothing
+python3 tools/build_scene_examples.py --check      # writes nothing, needs no sources
+```
+
+The **thirteenth gate** (`check_scene_sampler.js`) makes `scene-model.js`
+reproduce the fixtures **bit for bit**: random streams, alias tables, pixel
+scalars, 44 small cubes, the same cubes from other row splits (as Workers
+sample them), every shipped scene from its files to the whole cube, 24 PNG
+files (six must be refused) and 44 scene-rule cases, eleven of them on the
+range of a depth map (0.5th to 99.5th percentile, §3.9, scene rule, step 5).
+It also samples 20,000 pixels at each of ten settings. The mean and the
+variance of the counts must lie within four standard errors of those of the
+**rounded draw** `max(0, rint(mean + sd·Z))`, which is what the sampler draws,
+and the timing within a total-variation distance of 0.006 of the table where
+the pooled histogram holds at least 8,000 registrations per time bin. The
+distance of the sampled mean from the **table's** mean is printed (`z(table)`)
+and not bounded: at `S` 9.2, `B` 0.2 the count's standard deviation is 0.3,
+and rounding a draw to an integer moves its mean by 0.03 counts, about ten
+standard errors. Until SS-B the gate bounded that distance and reported this
+one point as failed.
+
+Two things to know before editing either model file:
+
+- **The order of the floating-point operations is part of the rule.** A sum
+  taken in another order fails the gate.
+- **`log`, `exp` and `cos` are written out** (after fdlibm) in both files,
+  because the libraries of Python and of the browsers differ in the last bit
+  for 2 to 10 % of the arguments. Do not replace them with `Math.log` or
+  `math.log`. With them the cube is the same in Python, Node, Chrome, Firefox
+  and WebKit.
+
+The **fourteenth gate** (`build_scene_examples.py --check`) checks every file
+of `scenes.json` (bytes, sha256, size, bit depth, value range), the credit
+lines and source URLs, the byte budgets, and that nothing else is in the
+folder.
+
+An example's depth file keeps the whole range of its values, 1 the nearest and
+65535 the farthest. Whoever reads it applies step 5, as for an uploaded depth
+map.
+
+To change the example set, rebuild the scenes and then the fixtures, because
+the thirteenth gate knows each shipped scene's cube. The downloads are kept
+outside this repo:
+
+```bash
+python3 tools/build_scene_examples.py --sources ../../build_instructions/review/SSA/sources/middlebury --only reindeer art moebius teddy
+python3 tools/scene_model.py --fixtures
+```
+
+Remove the files of a dropped scene by hand; `--check` names them. If the
+number of scenes changes, change `scenes` in the gate's `COUNTS` too.
 
 ### The hero teaser (stages 08, 09b)
 
@@ -507,7 +607,8 @@ file directly — `file://` breaks the clipboard API and relative asset paths.
 ```
 index.html              main page — the lean v2 pitch (stage 07)
 details/index.html      the seven v1 technical bands, moved verbatim (stage 07)
-demos/index.html        demo lab — the Single-pixel explorer (stage 03-B);
+demos/index.html        demo lab — the Single-pixel explorer (stage 03-B) and
+                        the Scene simulator (stage SS-B);
                         linked from / in three places, not from /details/
 css/mars.css            design tokens + every component
 js/site.config.js       EVERY external URL, in one object (resolved against
@@ -555,6 +656,13 @@ demos/css/explorer.css  the demo lab's styles + @font-face (03-B)
 assets/fonts/           webfonts with their OFL texts: Poppins, Inter (10b);
                         IBM Plex Sans, STIX Two Text Italic, /demos/ only (03-B)
 tools/check_explorer_parity.js  the twelfth gate: the page's JS against the fixtures (03-B)
+tools/scene_model.py    the Scene simulator's rules and fixtures: the definition (SS-A)
+demos/js/scene-model.js  the same rules for the page, a Worker and Node (SS-A)
+demos/js/scene.js, demos/js/scene-worker.js, demos/css/scene.css  the Scene simulator's page (SS-B)
+tools/check_scene_sampler.js  the thirteenth gate: the JS against the fixtures (SS-A)
+tools/fixtures/scene_parity.json, tools/fixtures/scene/  those fixtures (SS-A)
+tools/build_scene_examples.py  the example scenes, --check is the fourteenth gate (SS-A)
+demos/data/scenes/      four example scenes + scenes.json with their provenance (SS-A)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -1074,3 +1182,31 @@ Each build stage appends one line here.
   pixel-identical in the 67 states, rotation, resizing and the Scene
   simulator as in `v3.0`, all twelve gates. Merged into `main` (`--no-ff`)
   and tagged `v3.0.1`. Review pack: `build_instructions/review/03D/`.
+- **Stage SS-A — the Scene simulator's engine (2026-12-28), no page change.**
+  The scene rule, a grey-PNG reader for 8 and 16 bits and the sampler, defined
+  in `tools/scene_model.py` and mirrored in `demos/js/scene-model.js`; four
+  example scenes from the Middlebury stereo datasets; the thirteenth gate
+  (bit equality with the Python fixtures) and the fourteenth (the example
+  scenes). The same cube comes out of Python, Node, Chrome, Firefox and
+  WebKit. Branch `scene-sim-dev`, not pushed. Measurements and review pack:
+  `build_instructions/review/SSA/`.
+- **Stage SS-B — the Scene simulator's page (2026-12-28).** `#demo-1` of
+  `/demos/`: a visitor uploads an image and its depth map or picks an example,
+  sets the sensor, and looks into the histogram cube MaRS samples in Web
+  Workers. First, SS-A's leftovers: the thirteenth gate bounds the sampled
+  mean against the rounded draw, the range of a depth map runs from its 0.5th
+  to its 99.5th percentile in both model files, and *Moebius* replaces *Cones*.
+  The auditor checks the new panel and its scripts. Two lines of `explorer.js`
+  changed: its focus handler no longer acts while the simulator is shown, and
+  its plots are drawn when it is shown after the page was opened at `#demo-1`.
+  The explorer's read-outs, `/` and `/details/` are unchanged. Branch
+  `scene-sim-dev`, not pushed. Review pack: `build_instructions/review/SSB/`.
+- **Stage SS-C — independent review, merge and launch, `v3.1` (2026-12-29).**
+  The two changes carried from SS-B's acceptance (the sentence for an example
+  that does not load, the hidden read-out emptied while its table is not
+  there) and one defect found in review (the examples' names and pictures ran
+  up to 8.7 px past their buttons below 360 px). The numbers, the copy, the
+  requests of a visit with uploads, the phone dock and the regression against
+  `v3.0.1` were measured again in Chrome, Firefox and WebKit. Merged into
+  `main` (`--no-ff`) and tagged `v3.1`. Review pack:
+  `build_instructions/review/SSC/`.

@@ -550,6 +550,7 @@
 
   /* ---------------------------------------------------------- read-outs and controls */
   function readout() {               /* of the setting that is being sampled, or was sampled last */
+    if (state() !== "ready") speak("ss-live-read", "", 0);       /* the last count belongs to another table */
     if (!own()) { setText("ss-pix", "Pixel"); setHTML("ss-read", "&nbsp;"); return; }
     var p = sel.y * job.W + sel.x, from = holder(sel.y), n = drawable() && from && (from === job || !slow()) ? F.cycles(from.counts[p]) : "\u2026";
     setText("ss-pix", "Pixel (" + sel.x + ", " + sel.y + ")");

@@ -414,8 +414,8 @@ next font in the stack, never to a missing glyph.
 
 ### The Single-pixel explorer and the twelfth gate (stage 03-B)
 
-`/demos/` holds two demos: the **Single-pixel explorer**, live, and the *Scene
-simulator*, coming soon. The explorer is four files:
+`/demos/` holds two demos: the **Single-pixel explorer** and the **Scene
+simulator** (next section). The explorer is four files:
 
 | File | What it is |
 |---|---|

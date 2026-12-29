@@ -439,10 +439,30 @@ failure. The seven mutations that 03-B's acceptance found it blind to
 (`build_instructions/review/03B/acceptance/mymut.py`, B1 to B7) now make it
 exit 1.
 
-### The Scene simulator's engine and the thirteenth and fourteenth gates (stage SS-A)
+### The Scene simulator and the thirteenth and fourteenth gates (stages SS-A, SS-B)
 
-No page uses these files yet: `/demos/` still shows the *Scene simulator* as
-"coming soon". The rules are status §3.9.
+The page is `#demo-1` of `/demos/` (stage SS-B); its rules are status §3.9 and
+its copy guide §0.10.
+
+| File | What it is |
+|---|---|
+| `demos/js/scene.js` | The page: files and examples, scheduling, drawing, the phone dock. It holds no copy of a rule |
+| `demos/js/scene-worker.js` | The sampling Worker: loads the two model files, fills eight rows per message |
+| `demos/css/scene.css` | The simulator's styles, on top of `explorer.css`'s control classes |
+
+- **Until the panel is first shown it fetches nothing** but `scene.css`,
+  `scene-model.js` and `scene.js`. The example pictures carry `data-src` until
+  then. Workers start with the first scene.
+- **A sampling is one frozen job** (table, `B`, `N`, seed, maps). Do not read a
+  control's value while handing out rows, and send a Worker the table whenever
+  its last one had another key: otherwise a cube mixes two settings.
+- **An upload is sent nowhere.** No request may carry any part of a file.
+- **The phone layout hangs on the media query**, not on a class the script
+  sets, so that nothing moves when `scene.js` arrives after the first paint.
+- `audit_claims.py` checks the panel and the three scripts for what must and
+  must not be said (`check_scene_simulator`).
+
+The engine, from stage SS-A:
 
 | File | What it is |
 |---|---|
@@ -573,7 +593,8 @@ file directly — `file://` breaks the clipboard API and relative asset paths.
 ```
 index.html              main page — the lean v2 pitch (stage 07)
 details/index.html      the seven v1 technical bands, moved verbatim (stage 07)
-demos/index.html        demo lab — the Single-pixel explorer (stage 03-B);
+demos/index.html        demo lab — the Single-pixel explorer (stage 03-B) and
+                        the Scene simulator (stage SS-B);
                         linked from / in three places, not from /details/
 css/mars.css            design tokens + every component
 js/site.config.js       EVERY external URL, in one object (resolved against
@@ -623,6 +644,7 @@ assets/fonts/           webfonts with their OFL texts: Poppins, Inter (10b);
 tools/check_explorer_parity.js  the twelfth gate: the page's JS against the fixtures (03-B)
 tools/scene_model.py    the Scene simulator's rules and fixtures: the definition (SS-A)
 demos/js/scene-model.js  the same rules for the page, a Worker and Node (SS-A)
+demos/js/scene.js, demos/js/scene-worker.js, demos/css/scene.css  the Scene simulator's page (SS-B)
 tools/check_scene_sampler.js  the thirteenth gate: the JS against the fixtures (SS-A)
 tools/fixtures/scene_parity.json, tools/fixtures/scene/  those fixtures (SS-A)
 tools/build_scene_examples.py  the example scenes, --check is the fourteenth gate (SS-A)
@@ -1154,3 +1176,14 @@ Each build stage appends one line here.
   scenes). The same cube comes out of Python, Node, Chrome, Firefox and
   WebKit. Branch `scene-sim-dev`, not pushed. Measurements and review pack:
   `build_instructions/review/SSA/`.
+- **Stage SS-B — the Scene simulator's page (2026-12-28).** `#demo-1` of
+  `/demos/`: a visitor uploads an image and its depth map or picks an example,
+  sets the sensor, and looks into the histogram cube MaRS samples in Web
+  Workers. First, SS-A's leftovers: the thirteenth gate bounds the sampled
+  mean against the rounded draw, the range of a depth map runs from its 0.5th
+  to its 99.5th percentile in both model files, and *Moebius* replaces *Cones*.
+  The auditor checks the new panel and its scripts. Two lines of `explorer.js`
+  changed: its focus handler no longer acts while the simulator is shown, and
+  its plots are drawn when it is shown after the page was opened at `#demo-1`.
+  The explorer's read-outs, `/` and `/details/` are unchanged. Branch
+  `scene-sim-dev`, not pushed. Review pack: `build_instructions/review/SSB/`.

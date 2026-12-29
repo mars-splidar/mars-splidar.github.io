@@ -300,7 +300,9 @@ CSS_FILE = "css/mars.css"
 # the third-party pass read it too; its colours resolve through css/mars.css's
 # tokens, which it never redefines.
 DEMO_CSS_FILE = "demos/css/explorer.css"
-STYLESHEETS = [CSS_FILE, DEMO_CSS_FILE]
+# The Scene simulator's stylesheet (stage SS-B), also loaded by /demos/ only.
+SCENE_CSS_FILE = "demos/css/scene.css"
+STYLESHEETS = [CSS_FILE, DEMO_CSS_FILE, SCENE_CSS_FILE]
 CONTRAST_MIN = 4.5
 
 # HOW A RULE'S BACKGROUND IS DECIDED, in order:
@@ -328,6 +330,12 @@ SURFACES: list[tuple[str, str, str]] = [
     (r"\.mars-media__(frame|placeholder)", "--mint", "media slot frame"),
     (r"\.ex-(card|inv|stat|tbl|legend|insight|plots|dock)", "#ffffff", "explorer card (white)"),
     (r"#explorer-root",              "--mint",  "Single-pixel explorer panel"),
+    # the Scene simulator (SS-B): the slice's frame is ink, the lead above the
+    # panel and the drop area are paper, everything else sits on white cards
+    (r"\.ss-empty",                  "--ink",   "Scene simulator, the slice's frame"),
+    (r"\.ss-(lead|drop|thumb)",      "--paper", "Scene simulator, lead and drop area"),
+    (r"\.ss-",                       "#ffffff", "Scene simulator card (white)"),
+    (r"#scene-root",                 "--mint",  "Scene simulator panel"),
     (r"\.mars-card",                 "--mint",  "contribution card"),
     (r"\.mars-eq",                   "--mint",  "display equation"),
     (r"\.mars-table thead",          "--mint",  "table header"),
@@ -356,9 +364,9 @@ CONTRAST_EXEMPT = {
     # were removed from css/mars.css (unused since v2.2-A), and so were their
     # three exemptions here.
     ".mars-lab__status.is-soon":
-        "WCAG 1.4.3 exempts inactive UI components. This is the `soon` badge "
-        "on the unbuilt Scene simulator panel (stage 03-B; the explorer has no "
-        "badge): rendered as <span>, not focusable, nothing to activate.",
+        "WCAG 1.4.3 exempts inactive UI components. This was the `soon` badge "
+        "on the unbuilt Scene simulator panel. Since SS-B no page uses it (the "
+        "simulator is live); the rule is still in css/mars.css.",
 }
 
 
@@ -735,8 +743,18 @@ def near_miss_of(lit: str, canon_num: str) -> str | None:
     return None
 
 
+# Approved copy whose number only looks like a canonical one. Exempt as this
+# phrase on this page, never as a number: 1.6 stays a near-miss of 1.588
+# everywhere else.
+NON_CLAIM_PHRASES = {
+    "demos/index.html": [r"\b1\.6 ns window\b"],     # the width of the Scene simulator's time slice (guide 0.10)
+}
+
+
 def check_numbers(text: str, rel: str, rep: Report,
                   found: dict[str, list[str]]) -> None:
+    for phrase in NON_CLAIM_PHRASES.get(rel, []):
+        text = re.sub(phrase, " ", text)
     for canon in CANONICAL:
         if canon in text:
             found.setdefault(canon, []).append(rel)
@@ -853,7 +871,8 @@ def check_public_pages(rep: Report) -> None:
 # sentence carries "at a fixed signal and background" (#8); #1's phrase "one
 # table per sensor configuration", never one table for everything. Also B5:
 # no interpolation or accuracy note, no old caveat line, no repository link.
-DEMO_LAB_SCRIPTS = ["demos/js/explorer.js", "demos/js/explorer-model.js"]
+SCENE_SCRIPTS = ["demos/js/scene.js", "demos/js/scene-model.js", "demos/js/scene-worker.js"]     # stage SS-B
+DEMO_LAB_SCRIPTS = ["demos/js/explorer.js", "demos/js/explorer-model.js"] + SCENE_SCRIPTS
 JS_STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'')
 DEMO_DELAY_SENTENCE = (r"At\s+a\s+fixed\s+signal\s+and\s+background,\s+changing\s+the\s+delay\s+"
                        r"only\s+shifts\s+the\s+timing\s+distribution\.")
@@ -908,6 +927,83 @@ def check_demo_lab(rep: Report) -> None:
         rep.fail(DEMO_LAB_PAGE, "repository link in the demo lab [guide 0.10]", m.group(0))
     rep.info.append("demo lab: no 85 ns, no equation, #8 sentence and #1 phrase present, "
                     f"no interpolation note or repository link (page + {len(scripts)} script(s))")
+
+
+# Stage SS-B: the Scene simulator's own rules (status 3.9, "Claim hygiene on
+# this page"; guide 0.10), on the panel #demo-1 and on the strings its scripts
+# write. `required` are guide 0.10's sentences; `forbidden` is what the panel
+# must never say: a time or a speed (#6, #7), a comparison (#2, #3), one table
+# for everything (#1), 85 ns (#4), and the sentence about uploads that the
+# author removed.
+SCENE_REQUIRED = [
+    ("the mapping is not physical", r"This mapping is not physical\."),
+    ("the unambiguous range", r"A 100 ns laser period gives an unambiguous range of 15 m\."),
+    ("#1's sentence", r"One table per sensor configuration, reused for every pixel and depth\."),
+    ("the legend says 'in this draw'", r"Photons per 0\.4 ns, in this draw"),
+]
+SCENE_FORBIDDEN = [
+    ("a time or a speed word [#6, #7]", re.compile(
+        r"\bms\b|\bmilliseconds?\b|\bseconds?\b|\breal[\s-]+time\b|\binstant(ly|aneous(ly)?)?\b|\bfast(er|est)?\b|"
+        r"\bquick(er|ly)?\b|\bspeed(s|up|-up)?\b|\bfps\b|\bframe\s+rate\b", re.I)),
+    ("one table or one simulator for everything [#1]", re.compile(r"\bany\s+(scene|sensor)\b|\bfull\s+simulator\b", re.I)),
+    ("a comparison [#2, #3]", re.compile(r"\bgold[\s-]+standard\b|\bPoisson\b", re.I)),
+    ("85 ns [#4]", re.compile(r"\b85\s*ns\b")),
+    ("the sentence about uploads the author removed", re.compile(r"\bstays?\s+in\s+(this|your)\s+browser\b", re.I)),
+    ("an em dash", re.compile("\u2014")),
+    ("a semicolon", re.compile(";")),
+]
+SCENE_LEFTOVERS = re.compile(r"window\.__|\bcz-|\bss-phone-[ab]\b|#page\b")     # the concept's review bar, hooks, layout A
+SPOKEN_ATTR = re.compile(r'\b(?:aria-label|alt|title|placeholder)\s*=\s*"([^"]*)"')
+
+
+def _unescaped(s: str) -> str:
+    """Script string or markup text as the visitor reads it."""
+    s = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+    return html.unescape(re.sub(r"<[^>]+>", " ", s)).replace("\u00a0", " ")
+
+
+def check_scene_simulator(rep: Report) -> None:
+    path = REPO / DEMO_LAB_PAGE
+    if not path.exists():
+        return
+    body = COMMENT_RE.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
+    m = re.search(r'<section\b[^>]*\bid="demo-1".*?(?=<script\b)', body, re.S)
+    if not m or 'id="scene-root"' not in m.group(0):
+        rep.fail(DEMO_LAB_PAGE, "the Scene simulator's panel #demo-1 is missing [guide 0.10]", "")
+        return
+    panel = m.group(0)
+    text = re.sub(r"\s+", " ", _unescaped(panel))
+    spoken = " \n ".join(_unescaped(a) for a in SPOKEN_ATTR.findall(panel))
+    for label, rx in SCENE_REQUIRED:
+        if not re.search(rx, text):
+            rep.fail(DEMO_LAB_PAGE, f"Scene simulator: {label}: missing [guide 0.10]", rx)
+    sources = [(DEMO_LAB_PAGE, text + " \n " + spoken)]
+    for s in SCENE_SCRIPTS:
+        src = (REPO / s).read_text(encoding="utf-8", errors="replace") if (REPO / s).exists() else ""
+        if not src:
+            rep.fail(s, "Scene simulator: script missing", "")
+        if SCENE_LEFTOVERS.search(COMMENT_JS_RE.sub(" ", src)):
+            rep.fail(s, "Scene simulator: a leftover of the concept, or a test hook", SCENE_LEFTOVERS.search(src).group(0))
+        # the scroll option of window.scrollTo is code, not copy
+        src = src.replace('behavior: "instant"', "")
+        code = COMMENT_JS_RE.sub(" ", src)
+        sources.append((s, " \n ".join(_unescaped(a or b) for a, b in JS_STRING_RE.findall(code))))
+    if SCENE_LEFTOVERS.search(panel):
+        rep.fail(DEMO_LAB_PAGE, "Scene simulator: a leftover of the concept", SCENE_LEFTOVERS.search(panel).group(0))
+    if "photons in this draw" not in dict(sources)[SCENE_SCRIPTS[0]]:
+        rep.fail(SCENE_SCRIPTS[0], "Scene simulator: the pixel's count is not labelled 'in this draw' [status 3.9]", "")
+    for where, hay in sources:
+        for label, rx in SCENE_FORBIDDEN:
+            for h in rx.finditer(hay):
+                rep.fail(where, f"Scene simulator: {label}", re.sub(r"\s+", " ", hay[max(0, h.start() - 40):h.end() + 20]))
+    items = re.findall(r'<button class="mars-lab__item".*?</button>', body, re.S)
+    live = [i for i in items if re.search(r'mars-lab__tag is-live">\s*Live\s*<', i)]
+    if len(items) != 2 or len(live) != 2:
+        rep.fail(DEMO_LAB_PAGE, "the sidebar must hold two demos, both Live [guide 0.10]", f"{len(items)} demos, {len(live)} Live")
+    if re.search(r"coming\s+soon", _unescaped(body), re.I):
+        rep.fail(DEMO_LAB_PAGE, "'Coming soon' in the demo lab [guide 0.10]", "")
+    rep.info.append(f"Scene simulator: {len(SCENE_REQUIRED) + 1} required phrases, {len(SCENE_FORBIDDEN)} forbidden groups "
+                    f"(#demo-1 + {len(SCENE_SCRIPTS)} scripts), two demos Live")
 
 
 # stage 10b: zero third-party requests. The only allowed absolute host is the
@@ -1561,6 +1657,7 @@ def main() -> int:
     check_downstream(rep)
     check_public_pages(rep)
     check_demo_lab(rep)
+    check_scene_simulator(rep)
     check_third_party(files, rep)
     check_dead_time_sections(rep)
     check_contrast(rep)

@@ -75,10 +75,15 @@
     } else lastTs = 0;
     if (f & TEXT) controls();
     if (f & INPUTS) drawInputs();
-    if (f & SLICE) drawSlice();
-    if (f & HIST) drawHist();
+    var still = held();
+    if (f & SLICE && !(still && view === "slice")) drawSlice();
+    if (!still) {
+      if (f & HIST) drawHist();
+      if (changedText) readout();
+      if (drawable() && job.done) shownCube = { scene: scene, key: job.key };
+    }
     if (f) syncTime();
-    if (changedText) readout();
+    if (again && job && job.done) restart();       /* finish() left it to be seen first */
     if (sweeping()) schedule(0);
   }
 
@@ -215,7 +220,7 @@
     var n = asked;
     refusal(""); note("");
     if (coming !== "upload") {       /* no image to go with: it waits for the next one */
-      waiting = file; notice();
+      waiting = file; fold(false); notice();
       readDepth(file).catch(function (e) { if (waiting === file) { waiting = null; back(e); } });
       return;
     }
@@ -234,6 +239,7 @@
   function setScene(sc) {
     if (!scene || scene.W !== sc.W || scene.H !== sc.H) sel = { x: Math.round(0.36 * sc.W), y: Math.round(0.55 * sc.H) };
     scene = sc; moved = false; rel = null;
+    root.setAttribute("data-scene", "ready");
     var files = [sc.imageFile, sc.depthFile].filter(Boolean).join(", ");
     setText("ss-scene-label", sc.example >= 0 ? "Example: " + sc.name : (sc.depthFile ? "Your files: " : "Your file: ") + files);
     setText("ss-fold-name", sc.example >= 0 ? sc.name : files);
@@ -260,6 +266,7 @@
   var job = null;                    /* the sampling under way, or the last one: frozen when it starts */
   var full = null;                   /* the last complete cube: a job */
   var pool = [];                     /* the two cube buffers */
+  var shownCube = null;              /* { scene, key } of the complete cube the canvases show */
   var gen = 0, queue = [], again = false, lastMs = 0, later = null, dimTimer = null;
   var workers = null;                /* null: not started; []: none to be had, sample here */
 
@@ -368,7 +375,7 @@
   function finish(j) {
     j.done = true; full = j;
     if (!j.cold) lastMs = performance.now() - j.t0;        /* the first cube also waits for the Workers to start */
-    if (again) { restart(); return; }
+    if (again && !(docked && j.nb > 250)) { restart(); return; }             /* else onFrame draws it, then starts the next */
     if (!started) { started = true; wanted = !reduced.matches; }
   }
   /* one brightness scale for the whole cube: 0.42 of the 99.5th percentile of the pixels' largest sums */
@@ -380,6 +387,9 @@
     v.sort();
     return 0.42 * Math.max(1, v[Math.min(v.length - 1, Math.floor(0.995 * v.length))]);
   }
+  /* A phone does not keep the last 1000-bin cube, but its picture stays on the canvases, as it
+     is, for the first 0.15 s of the next sampling. Only from the same scene and the same table. */
+  function held() { return own() && busy() && !full && !slow() && !!shownCube && shownCube.scene === scene && shownCube.key === job.key; }
   function slow() { return busy() && performance.now() - job.t0 > DIM; }
   /* the cube that holds row y now: the one being sampled, else the last complete one, else none */
   function holder(y) { return job.rows[y] ? job : full; }
@@ -581,7 +591,7 @@
     $("ss-btn-play").setAttribute("aria-pressed", wanted ? "true" : "false");
     setText("ss-lab-play", wanted ? "Pause" : "Play");
     $("ss-ico-play").setAttribute("d", wanted ? "M6 5h4v14h-4zM14 5h4v14h-4z" : "M7 4v16l13 -8z");
-    root.setAttribute("data-scene", scene ? "ready" : "none"); root.setAttribute("data-state", s);
+    root.setAttribute("data-state", s);
     var status = !scene ? "" : s === "loading" ? "Loading table\u2026" : s === "ready" && slow() ? "Sampling\u2026" : "";
     setText("ss-status", status); speak("ss-live-state", status, 400);
     $("ss-error").hidden = s !== "error";
@@ -664,7 +674,7 @@
   on("ss-btn-draw", "click", function () { st.seed = (Math.imul(st.seed, 1664525) + 1013904223) >>> 0; restart(); });
   on("ss-btn-play", "click", function () { wanted = !wanted; schedule(ALL); });
   on("ss-in-t", "input", function () { setTime(+this.value); });
-  each($("ss-viewsw").children, function (b) { b.addEventListener("click", function () { view = b.getAttribute("data-view"); schedule(ALL); }); });
+  each($("ss-viewsw").children, function (b) { b.addEventListener("click", function () { view = b.getAttribute("data-view"); shownCube = null; schedule(ALL); }); });
 
   var examples = $("ss-ex-row").children;
   each(examples, function (b, i) { b.addEventListener("click", function () { useExample(i); }); });

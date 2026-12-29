@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>MaRS demo lab</title>
-<meta name="description" content="Interactive demos for MaRS. The Single-pixel explorer shows how detector dead time changes when a single-photon LiDAR pixel registers photons, and how many.">
+<meta name="description" content="Interactive demos for MaRS. The Single-pixel explorer shows how detector dead time changes when a single-photon LiDAR pixel registers photons, and how many. The Scene simulator samples the histogram cube of an image and its depth map.">
 <link rel="canonical" href="https://mars-splidar.github.io/demos/">
 <meta name="robots" content="index, follow">
 
@@ -28,6 +28,7 @@
 <link rel="preload" href="../assets/fonts/stix-two-text-600-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/mars.css">
 <link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/scene.css">
 
 <script src="../js/site.config.js"></script>
 </head>
@@ -64,7 +65,7 @@
           <button class="mars-lab__item" type="button" data-demo="1"
                   aria-current="false" aria-controls="demo-1">
             Scene simulator
-            <span class="mars-lab__tag is-soon">Coming soon</span>
+            <span class="mars-lab__tag is-live">Live</span>
           </button>
         </li>
       </ul>
@@ -185,11 +186,187 @@
         </div>
       </section>
 
-      <!-- ---------------- 2. Scene simulator (stage SS) ----------------- -->
+      <!-- ---------------- 2. Scene simulator (stage SS-B) ----------------
+           Guide 0.10, The Scene simulator. The rules (image and depth map to
+           signal and delay, the grey-PNG reader, the sampler) are in
+           js/scene-model.js, also loaded by js/scene-worker.js and the
+           thirteenth gate; the page's behaviour is in js/scene.js; its look in
+           css/scene.css, which reuses the explorer's controls (.ex-*). The
+           example pictures get their src when the panel is first shown.
+           ---------------------------------------------------------------- -->
       <section class="mars-lab__panel" id="demo-1" aria-labelledby="demo-1-h" hidden>
-        <span class="mars-lab__status is-soon">Coming soon</span>
         <h1 id="demo-1-h">Scene simulator</h1>
-        <p>Sample a whole histogram cube in your browser with MaRS, from a depth map and an image, and look into it with the cube slicer. It will reuse the Single-pixel explorer's tables.</p>
+        <p class="ss-lead">Upload an image and its depth map, set the sensor, and look into the histogram cube that MaRS samples for it. No files? Start from an example.</p>
+
+        <div class="ss" id="scene-root" data-tables="data/tables/" data-scenes="data/scenes/" data-worker="js/scene-worker.js" data-state="loading" data-scene="none">
+
+          <!-- 1. the scene -->
+          <section class="ss-card" id="ss-scene" aria-labelledby="ss-h-scene">
+            <div class="ss-head">
+              <span class="ss-num" aria-hidden="true">1</span>
+              <h2 id="ss-h-scene">Upload your scene</h2>
+              <span class="ss-head__note" id="ss-scene-label">&nbsp;</span>
+            </div>
+
+            <!-- phones: the step folded to one row once an example is chosen -->
+            <div class="ss-fold">
+              <canvas class="ss-fold__cv" id="ss-cv-image-s" aria-hidden="true"></canvas>
+              <canvas class="ss-fold__cv" id="ss-cv-depth-s" aria-hidden="true"></canvas>
+              <span class="ss-fold__name" id="ss-fold-name">&nbsp;</span>
+              <button class="ex-btn ss-btn--plain" type="button" id="ss-btn-fold" aria-expanded="true" aria-controls="ss-scene-body">Done</button>
+            </div>
+
+            <div class="ss-scene__body" id="ss-scene-body">
+              <div class="ss-pick">
+                <div class="ss-drop" id="ss-drop">
+                  <figure class="ss-thumb">
+                    <canvas id="ss-cv-image" role="img" aria-label="The image. Click to choose a pixel."></canvas>
+                    <figcaption>Image</figcaption>
+                  </figure>
+                  <figure class="ss-thumb">
+                    <canvas id="ss-cv-depth" role="img" aria-label="The depth map, near in light and far in dark. Click to choose a pixel."></canvas>
+                    <figcaption>Depth map, light is near</figcaption>
+                  </figure>
+                  <div class="ss-drop__text">
+                    <h3>Upload an image and its depth map</h3>
+                    <p>The image sets each pixel's signal, the depth map its delay. You can also drop both files here. PNG, JPEG or WebP. A grey PNG depth map may have 16 bits.</p>
+                    <div class="ss-drop__btns">
+                      <label class="ex-btn ss-file">Upload image<input type="file" id="ss-file-image" accept="image/png,image/jpeg,image/webp"></label>
+                      <label class="ex-btn ss-file">Upload depth map<input type="file" id="ss-file-depth" accept="image/png,image/jpeg,image/webp"></label>
+                    </div>
+                  </div>
+                </div>
+                <div class="ss-examples">
+                  <h3 id="ss-h-ex">or start from an example</h3>
+                  <div class="ss-ex-row" id="ss-ex-row" role="group" aria-labelledby="ss-h-ex">
+                    <button class="ss-ex" type="button" data-example="reindeer" data-name="Reindeer" aria-pressed="false"><img data-src="data/scenes/reindeer_view.jpg" alt="" width="256" height="256">Reindeer</button>
+                    <button class="ss-ex" type="button" data-example="art" data-name="Art" aria-pressed="false"><img data-src="data/scenes/art_view.jpg" alt="" width="256" height="256">Art</button>
+                    <button class="ss-ex" type="button" data-example="moebius" data-name="Moebius" aria-pressed="false"><img data-src="data/scenes/moebius_view.jpg" alt="" width="256" height="256">Moebius</button>
+                    <button class="ss-ex" type="button" data-example="teddy" data-name="Teddy" aria-pressed="false"><img data-src="data/scenes/teddy_view.jpg" alt="" width="256" height="256">Teddy</button>
+                  </div>
+                  <p class="ex-sub">Scenes from the Middlebury stereo datasets (Scharstein and Szeliski, CVPR 2003, and Scharstein and Pal, CVPR 2007).</p>
+                </div>
+              </div>
+
+              <p class="ss-msg ss-msg--info" id="ss-msg-info" hidden></p>
+              <p class="ss-msg ss-msg--err" id="ss-msg-err" role="alert" hidden></p>
+
+              <div class="ss-place" id="ss-place">
+                <div class="ss-range2" id="ss-c-depth" data-param="depth">
+                  <div>
+                    <label class="ex-row" for="ss-in-near"><span>Nearest point</span><span class="ex-val" id="ss-val-near" aria-hidden="true"></span></label>
+                    <input id="ss-in-near" type="range" min="1.5" max="13.4" step="0.1" value="3.2">
+                  </div>
+                  <div>
+                    <label class="ex-row" for="ss-in-far"><span>Farthest point</span><span class="ex-val" id="ss-val-far" aria-hidden="true"></span></label>
+                    <input id="ss-in-far" type="range" min="1.5" max="13.4" step="0.1" value="11.8">
+                  </div>
+                </div>
+                <label class="ex-chk" for="ss-in-flip"><input id="ss-in-flip" type="checkbox"><span>Bright means near in my depth map</span></label>
+              </div>
+              <p class="ss-note">A 100 ns laser period gives an unambiguous range of 15 m. The demo does not read the depth map's own units: it places the scene between the nearest and the farthest point you set, inside that range. The nearest and the farthest 0.5 % of the depth values are clipped, so that a few stray values do not set the range.</p>
+            </div>
+          </section>
+
+          <!-- 2. the sensor: the explorer's controls, names and units -->
+          <section class="ss-card" id="ss-sensor" aria-labelledby="ss-h-sensor">
+            <div class="ss-head">
+              <span class="ss-num" aria-hidden="true">2</span>
+              <h2 id="ss-h-sensor">Set the sensor</h2>
+              <span class="ss-head__note">Photons arriving per laser cycle. <var>S</var> is the value at the brightest pixel.</span>
+            </div>
+            <div class="ss-ctl" id="ss-ctl">
+              <div class="ex-ctl__item" id="ss-c-s" data-param="s">
+                <label class="ex-row" for="ss-in-s"><span>Signal <var>S</var></span><span class="ex-val" id="ss-val-s" aria-hidden="true"></span></label>
+                <input id="ss-in-s" type="range" min="0" max="10.2" step="0.05" value="8">
+              </div>
+              <div class="ex-ctl__item" id="ss-c-b" data-param="b">
+                <label class="ex-row" for="ss-in-b"><span>Background <var>B</var></span><span class="ex-val" id="ss-val-b" aria-hidden="true"></span></label>
+                <input id="ss-in-b" type="range" min="0.05" max="10.2" step="0.05" value="0.5">
+              </div>
+              <div class="ex-ctl__item" id="ss-c-td" data-param="td">
+                <div class="ex-row"><span id="ss-lab-td">Dead time <var>t</var><sub>d</sub></span><span class="ex-val" id="ss-val-td"></span></div>
+                <div class="ex-seg" id="ss-seg-td" role="group" aria-labelledby="ss-lab-td"></div>
+              </div>
+              <div class="ex-ctl__item" id="ss-c-sig" data-param="sig">
+                <div class="ex-row"><span id="ss-lab-sig">Pulse width <var>&sigma;</var><sub>t</sub></span><span class="ex-val" id="ss-val-sig"></span></div>
+                <div class="ex-seg ex-seg--3" id="ss-seg-sig" role="group" aria-labelledby="ss-lab-sig"></div>
+              </div>
+              <div class="ex-ctl__item" id="ss-c-n" data-param="n">
+                <label class="ex-row" for="ss-in-n"><span>Exposure <var>N</var></span><span class="ex-val" id="ss-val-n" aria-hidden="true"></span></label>
+                <input id="ss-in-n" type="range" min="200" max="1000" step="50" value="200">
+              </div>
+            </div>
+            <p class="ss-dockhint">The controls are in the bar at the bottom of the screen.</p>
+          </section>
+
+          <!-- 3. the cube -->
+          <section class="ss-card" id="ss-cube" aria-labelledby="ss-h-cube">
+            <div class="ss-head" id="ss-head-cube">
+              <span class="ss-num ss-num--green" aria-hidden="true">3</span>
+              <h2 id="ss-h-cube">Look into the histogram cube <span class="ss-by">sampled with MaRS</span></h2>
+              <button class="ex-btn ss-btn--plain ss-draw" type="button" id="ss-btn-draw" disabled>New random draw</button>
+            </div>
+            <p class="ss-err" id="ss-error" role="alert" hidden>The lookup table did not load. Reload the page to try again.</p>
+            <div class="ss-view">
+              <div class="ss-slice">
+                <div class="ex-seg ex-seg--3 ss-viewsw" id="ss-viewsw" role="group" aria-label="What the picture shows">
+                  <button type="button" data-view="slice" aria-pressed="true">Time slice</button>
+                  <button type="button" data-view="image" aria-pressed="false">Image</button>
+                  <button type="button" data-view="depth" aria-pressed="false">Depth map</button>
+                </div>
+                <div class="ss-frame">
+                  <canvas id="ss-cv-slice" role="img" aria-label="One time slice of the histogram cube. Click, or use the arrow keys, to choose a pixel."></canvas>
+                  <p class="ss-empty">Upload an image and its depth map, or choose an example, to see its histogram cube.</p>
+                  <p class="ex-status ss-status" id="ss-status" aria-hidden="true"></p>
+                </div>
+                <div class="ss-time" id="ss-time">
+                  <button class="ex-btn" type="button" id="ss-btn-play" aria-pressed="false" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="ss-ico-play" d="M7 4v16l13 -8z"/></svg><span id="ss-lab-play">Play</span></button>
+                  <input id="ss-in-t" type="range" min="0" max="249" step="1" value="0" aria-label="Time of the slice" disabled>
+                </div>
+                <p class="ex-sub" id="ss-sub-slice">Photons registered in a 1.6 ns window. Click to choose a pixel.</p>
+              </div>
+              <div class="ss-hist">
+                <div class="ss-hist__head">
+                  <h3 id="ss-pix">Pixel</h3>
+                  <p class="ss-read" id="ss-read">&nbsp;</p>
+                </div>
+                <canvas class="ss-cv-hist" id="ss-cv-hist" role="img" aria-label="Histogram of the chosen pixel. Drag to move the time slice."></canvas>
+                <div class="ss-legend">
+                  <span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#0E7A46"/></svg>Photons per 0.4 ns, in this draw</span>
+                  <span id="ss-lg-exp" hidden><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#1F1F1F" stroke-width="1.5"/></svg><span id="ss-lg-exp-t">Expected, from the table</span></span>
+                  <span><svg width="14" height="12" aria-hidden="true"><rect x="0" y="0" width="14" height="12" fill="#CFB991" opacity="0.6"/></svg>Time slice</span>
+                </div>
+                <div class="ss-hist__foot" id="ss-hist-foot">
+                  <span class="ex-sub">Drag on the histogram to move the time slice.</span>
+                  <label class="ex-chk" for="ss-in-exp"><input id="ss-in-exp" type="checkbox"><span>Show the expected histogram</span></label>
+                </div>
+              </div>
+            </div>
+            <p class="ss-note">Each pixel's signal is the image brightness times <var>S</var>. Its delay follows the depth map, stretched to the range in step 1. This mapping is not physical.</p>
+          </section>
+        </div>
+        <p class="ex-foot" id="ss-foot">One table per sensor configuration, reused for every pixel and depth. Tables computed with 4000 model states.</p>
+
+        <!-- for screen readers, once a change has settled: the notice, the state
+             of the cube, the chosen pixel. Visible copies carry no live role -->
+        <p class="mars-visually-hidden" id="ss-live-note" role="status"></p>
+        <p class="mars-visually-hidden" id="ss-live-state" role="status"></p>
+        <p class="mars-visually-hidden" id="ss-live-read" role="status"></p>
+
+        <!-- The control dock (phones), as the explorer's: js/scene.js moves the
+             controls above into it while it is shown, and back when it is not. -->
+        <div class="ex-dock ss-dock" id="ss-dock" hidden>
+          <div class="ex-dock__tabs" id="ss-dock-tabs" aria-label="Controls">
+            <button class="ex-dock__tab" type="button" id="ss-tab-s" data-param="s"><span><var>S</var></span> <b id="ss-tv-s"></b></button>
+            <button class="ex-dock__tab" type="button" id="ss-tab-b" data-param="b"><span><var>B</var></span> <b id="ss-tv-b"></b></button>
+            <button class="ex-dock__tab" type="button" id="ss-tab-td" data-param="td"><span><var>t</var><sub>d</sub></span> <b id="ss-tv-td"></b></button>
+            <button class="ex-dock__tab" type="button" id="ss-tab-sig" data-param="sig"><span><var>&sigma;</var><sub>t</sub></span> <b id="ss-tv-sig"></b></button>
+            <button class="ex-dock__tab" type="button" id="ss-tab-n" data-param="n"><span><var>N</var></span> <b id="ss-tv-n"></b></button>
+            <button class="ex-dock__tab" type="button" id="ss-tab-depth" data-param="depth"><span>Depth</span> <b id="ss-tv-depth"></b></button>
+          </div>
+          <div class="ex-dock__ctl" id="ss-dock-ctl"></div>
+        </div>
       </section>
 
     </div><!-- /.mars-lab__main -->
@@ -246,5 +423,9 @@
 </script>
 <script src="js/explorer-model.js"></script>
 <script src="js/explorer.js"></script>
+<!-- the Scene simulator: these two run after the page is parsed and fetch
+     nothing until #demo-1 is first shown -->
+<script src="js/scene-model.js" defer></script>
+<script src="js/scene.js" defer></script>
 </body>
 </html>

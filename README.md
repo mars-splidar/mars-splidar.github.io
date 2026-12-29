@@ -22,13 +22,14 @@ Three pages (v2, `v2.0`, 2026-10-23; one 960 px column since `v2.1`, 2026-10-27;
 demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
 zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
-`v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23):
+`v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23; the Scene
+simulator since `v3.1`, 2026-12-29):
 
 | Path | What it is |
 |---|---|
 | `index.html` | The lean main page, demo first (v2.2, v2.3, v2.4): the compact hero with the teaser, the cube slicer with preset notes, *In short* with the paper's Fig. 1 top half and its caption, then Accuracy, Efficiency (an animated schematic), Downstream (Poisson- vs MaRS-trained, SBR 0.6 and SBR 1.0, two independent sliders) and the count-model ablation (two-panel chart, then per SBR a row of originals and a row of 2× zooms), the film inline, Go deeper, BibTeX |
 | `details/index.html` | Method and full results: v1's seven technical bands, moved verbatim |
-| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator*, "coming soon". `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
+| `demos/index.html` | The demo lab (stage 03-B; live since `v3.0`): the *Single-pixel explorer*, live on the exported lookup tables, and the *Scene simulator* (stage SS-B; since `v3.1`), which samples the histogram cube of an uploaded or example scene in the browser. `/` links to it in three places (nav pill, the Accuracy module's line, Go deeper); `/details/` does not |
 
 **v2.3 in one paragraph (live 2026-10-30, tag `v2.3`).** The teaser keeps
 only its guide (two lines at ≥ 900 px). The slicer presets carry hints (*Try
@@ -78,6 +79,19 @@ page is as in `v3.0`. (R1) When the dashed *Poisson: … →* box would sit over
 the MaRS count curve, the count plot's top is raised just enough that the
 curve stays 4 px below the box (`drawCount` in `demos/js/explorer.js`);
 elsewhere the top stays at 1.12 × the peak, and at 1280 px nothing changes.
+
+**v3.1 in one paragraph (2026-12-29, tag `v3.1`; built by SS-A and SS-B,
+reviewed and merged by SS-C).** Guide §0.10: the *Scene simulator* is live as
+`#demo-1` of `/demos/`. A visitor uploads an image and its depth map, or picks
+one of four Middlebury examples, sets the sensor, and looks into the histogram
+cube MaRS samples in Web Workers: a time slice that sweeps through the laser
+period and the histogram of a chosen pixel. The same tables as the explorer's;
+an upload is sent nowhere. SS-C changed three things: an example that does not
+load says *name did not load. Reload the page to try again.*; the read-out for
+screen readers (`#ss-live-read`) is empty while a table loads or after one has
+failed; and below 360 px the examples' names are 12 px, so that *Reindeer*
+stays inside its button. The explorer, `/` and `/details/` are as in `v3.0.1`.
+Fourteen gates.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -1187,3 +1201,12 @@ Each build stage appends one line here.
   its plots are drawn when it is shown after the page was opened at `#demo-1`.
   The explorer's read-outs, `/` and `/details/` are unchanged. Branch
   `scene-sim-dev`, not pushed. Review pack: `build_instructions/review/SSB/`.
+- **Stage SS-C — independent review, merge and launch, `v3.1` (2026-12-29).**
+  The two changes carried from SS-B's acceptance (the sentence for an example
+  that does not load, the hidden read-out emptied while its table is not
+  there) and one defect found in review (the examples' names and pictures ran
+  up to 8.7 px past their buttons below 360 px). The numbers, the copy, the
+  requests of a visit with uploads, the phone dock and the regression against
+  `v3.0.1` were measured again in Chrome, Firefox and WebKit. Merged into
+  `main` (`--no-ff`) and tagged `v3.1`. Review pack:
+  `build_instructions/review/SSC/`.

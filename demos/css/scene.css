@@ -217,9 +217,14 @@
 html.has-ss-dock { scroll-padding-bottom: calc(var(--ss-dock-h, 130px) + 12px); }
 html.has-ss-dock .mars-lab__main { padding-bottom: calc(var(--ss-dock-h, 130px) + 1.25rem); }
 
+.ss-dock .ex-dock__tab b { white-space: nowrap; }
+/* 360 and 375 px: room for "12.9–13.4 m" on one line */
+@media (min-width: 360px) and (max-width: 389px) {
+  .ss-dock .ex-dock__tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.85fr); }
+}
+
 /* ---- 320 px phones ---- */
 @media (max-width: 359px) {
   .ss-dock .ss-unit { display: none; }
-  .ss-dock .ex-dock__tab b { white-space: nowrap; }
   #demo-1 .ss-viewsw button { font-size: 0.75rem; }
 }

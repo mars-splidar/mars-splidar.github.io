@@ -227,4 +227,5 @@ html.has-ss-dock .mars-lab__main { padding-bottom: calc(var(--ss-dock-h, 130px) 
 @media (max-width: 359px) {
   .ss-dock .ss-unit { display: none; }
   #demo-1 .ss-viewsw button { font-size: 0.75rem; }
+  #demo-1 .ss-ex { font-size: 0.75rem; padding-inline: 1px; }        /* "Reindeer" stays inside its button */
 }

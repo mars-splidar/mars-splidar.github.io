@@ -201,7 +201,10 @@
   .ss[data-scene="ready"] .ss-fold { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
   .ss-fold__cv { display: block; width: 44px; height: 44px; background: #e9ecea; border: 1px solid var(--rule); }
   .ss-fold__name { font-size: 0.8125rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ss-fold__name.is-est { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }   /* "depth estimated" is never cut off */
+  /* with an estimate: a row of its own under the pictures and the button, over the whole width, so that
+     "depth estimated" is never cut off and never squeezed into the column between them */
+  .ss[data-scene="ready"] .ss-fold__name.is-est { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .ss[data-scene="ready"] .ss-fold__name.is-est + .ex-btn { grid-column: 4; grid-row: 1; }
   #ss-scene.is-folded .ss-scene__body { display: none; }
   .ss-thumb { display: none; }
   .ss-drop { grid-template-columns: minmax(0, 1fr); }

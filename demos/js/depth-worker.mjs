@@ -9,7 +9,7 @@
  * scripts of the runtime are imported from the checked bytes, not by address.
  *
  *   in    { x, w, h }                              one message, the input tensor
- *   out   { type: "ready" }                        the script runs
+ *   out   { type: "ready", cache }                 the script runs; the cache's name
  *         { type: "fetching", done, total }        bytes, only if something has to be fetched
  *         { type: "starting" }, { type: "estimating" }
  *         { type: "result", q }                    w * h float32 values
@@ -118,5 +118,5 @@ if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScop
   self.onmessage = ev => {
     estimate(ev.data).catch(e => postMessage({ type: "failed", kind: e instanceof LoadError ? "load" : "run", detail: String(e && e.message || e) }));
   };
-  postMessage({ type: "ready" });
+  postMessage({ type: "ready", cache: CACHE });
 }

@@ -42,7 +42,7 @@
   "use strict";
 
   var WORKER = new URL("depth-worker.mjs", document.currentScript.src).href;
-  var running = null;
+  var running = null, kept = null;
 
   /* a module that uses one SIMD instruction: the runtime needs WebAssembly with SIMD */
   var SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
@@ -52,6 +52,12 @@
     /* a browser with module Workers reads `type`; the address is not valid, so no Worker starts */
     try { new Worker("http://[", { get type() { asked = true; return "module"; } }).terminate(); } catch (e) { /* always */ }
     return asked;
+  }
+
+  /* A private window of WebKit drops a cache when the last handle on it closes,
+     and the Worker's closes with the Worker. So the page holds one too. */
+  function hold(name) {
+    if (!kept && root.caches) kept = root.caches.open(name).catch(function () { kept = null; });
   }
 
   /* Cache Storage is not needed: without it every estimate fetches the files */
@@ -91,7 +97,7 @@
         worker.onmessage = function (ev) {
           var m = ev.data;
           if (over) return;
-          if (m.type === "ready") ready = true;
+          if (m.type === "ready") { ready = true; hold(m.cache); }
           else if (m.type === "failed") fail(m.kind, m.detail);
           else if (m.type === "result") {
             if (!D.allFinite(m.q)) fail("run", "the output holds a value that is not a number");

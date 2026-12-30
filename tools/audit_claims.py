@@ -333,7 +333,8 @@ SURFACES: list[tuple[str, str, str]] = [
     # the Scene simulator (SS-B): the slice's frame is ink, the lead above the
     # panel and the drop area are paper, everything else sits on white cards
     (r"\.ss-empty",                  "--ink",   "Scene simulator, the slice's frame"),
-    (r"\.ss-(lead|drop|thumb)",      "--paper", "Scene simulator, lead and drop area"),
+    (r"\.ss-est",                    "--gold-soft", "Scene simulator, the button's line in the notice"),
+    (r"\.ss-(lead|drop|thumb|credit)",      "--paper", "Scene simulator, lead and drop area"),
     (r"\.ss-",                       "#ffffff", "Scene simulator card (white)"),
     (r"#scene-root",                 "--mint",  "Scene simulator panel"),
     (r"\.mars-card",                 "--mint",  "contribution card"),
@@ -872,6 +873,7 @@ def check_public_pages(rep: Report) -> None:
 # table per sensor configuration", never one table for everything. Also B5:
 # no interpolation or accuracy note, no old caveat line, no repository link.
 SCENE_SCRIPTS = ["demos/js/scene.js", "demos/js/scene-model.js", "demos/js/scene-worker.js"]     # stage SS-B
+SCENE_SCRIPTS += ["demos/js/depth-model.js", "demos/js/depth.js", "demos/js/depth-worker.mjs"]              # stages SS-D2, SS-D3
 DEMO_LAB_SCRIPTS = ["demos/js/explorer.js", "demos/js/explorer-model.js"] + SCENE_SCRIPTS
 JS_STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'')
 DEMO_DELAY_SENTENCE = (r"At\s+a\s+fixed\s+signal\s+and\s+background,\s+changing\s+the\s+delay\s+"
@@ -940,6 +942,18 @@ SCENE_REQUIRED = [
     ("the unambiguous range", r"A 100 ns laser period gives an unambiguous range of 15 m\."),
     ("#1's sentence", r"One table per sensor configuration, reused for every pixel and depth\."),
     ("the legend says 'in this draw'", r"Photons per 0\.4 ns, in this draw"),
+    # stage SS-D3, depth from one image (status 3.10)
+    ("the model is named with its makers and its licence",
+     r"Depth estimation: Depth Anything V2 Small \(Yang et al\., NeurIPS 2024\), Apache 2\.0 license\."),
+    ("the size of the download, and where the model runs",
+     r"Downloads about 50 MB the first time\. The model runs in your browser\."),
+    ("the mapping of an estimate", r"Its delay follows the estimated depth, placed inside the range in step 1\."),
+]
+# what scene.js itself writes: the notice of an estimated depth map, in one string
+SCENE_NOTICE = [
+    ("an estimate is not said to be one", r"This depth map is an estimate from the image, not a measurement\."),
+    ("the model is not said to be no part of MaRS", r"Depth Anything V2 Small, a model that is not part of MaRS\."),
+    ("an image with no depth in it is not mentioned", r"An image with no depth in it, such as a screenshot, gets a depth map too\."),
 ]
 SCENE_FORBIDDEN = [
     ("a time or a speed word [#6, #7]", re.compile(
@@ -951,6 +965,9 @@ SCENE_FORBIDDEN = [
     ("the sentence about uploads the author removed", re.compile(r"\bstays?\s+in\s+(this|your)\s+browser\b", re.I)),
     ("an em dash", re.compile("\u2014")),
     ("a semicolon", re.compile(";")),
+    ("a word that calls an estimate right [status 3.10]", re.compile(
+        r"\baccura(te|tely|cy)\b|\bcorrect(ly|ness)?\b|\bprecis(e|ely|ion)\b|\breliab(le|ly|ility)\b|"
+        r"\b(true|real)\s+depths?\b|\bground[\s-]+truth\b", re.I)),
 ]
 SCENE_LEFTOVERS = re.compile(r"window\.__|\bcz-|\bss-phone-[ab]\b|#page\b")     # the concept's review bar, hooks, layout A
 SPOKEN_ATTR = re.compile(r'\b(?:aria-label|alt|title|placeholder)\s*=\s*"([^"]*)"')
@@ -992,17 +1009,23 @@ def check_scene_simulator(rep: Report) -> None:
         rep.fail(DEMO_LAB_PAGE, "Scene simulator: a leftover of the concept", SCENE_LEFTOVERS.search(panel).group(0))
     if "photons in this draw" not in dict(sources)[SCENE_SCRIPTS[0]]:
         rep.fail(SCENE_SCRIPTS[0], "Scene simulator: the pixel's count is not labelled 'in this draw' [status 3.9]", "")
+    for label, rx in SCENE_NOTICE:
+        if not re.search(rx, dict(sources)[SCENE_SCRIPTS[0]]):
+            rep.fail(SCENE_SCRIPTS[0], f"Scene simulator: {label} [status 3.10]", rx)
     for where, hay in sources:
         for label, rx in SCENE_FORBIDDEN:
             for h in rx.finditer(hay):
                 rep.fail(where, f"Scene simulator: {label}", re.sub(r"\s+", " ", hay[max(0, h.start() - 40):h.end() + 20]))
+    sizes = [(w, h) for w, hay in sources for h in re.findall(r"[\d.,]+\s*[kMG]B\b", hay)]
+    if sizes != [(DEMO_LAB_PAGE, "50 MB")]:
+        rep.fail(DEMO_LAB_PAGE, "Scene simulator: the one size is the 50 MB beside the button [status 3.10]", str(sizes))
     items = re.findall(r'<button class="mars-lab__item".*?</button>', body, re.S)
     live = [i for i in items if re.search(r'mars-lab__tag is-live">\s*Live\s*<', i)]
     if len(items) != 2 or len(live) != 2:
         rep.fail(DEMO_LAB_PAGE, "the sidebar must hold two demos, both Live [guide 0.10]", f"{len(items)} demos, {len(live)} Live")
     if re.search(r"coming\s+soon", _unescaped(body), re.I):
         rep.fail(DEMO_LAB_PAGE, "'Coming soon' in the demo lab [guide 0.10]", "")
-    rep.info.append(f"Scene simulator: {len(SCENE_REQUIRED) + 1} required phrases, {len(SCENE_FORBIDDEN)} forbidden groups "
+    rep.info.append(f"Scene simulator: {len(SCENE_REQUIRED) + len(SCENE_NOTICE) + 1} required phrases, {len(SCENE_FORBIDDEN)} forbidden groups "
                     f"(#demo-1 + {len(SCENE_SCRIPTS)} scripts), two demos Live")
 
 

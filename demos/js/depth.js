@@ -1,5 +1,6 @@
 /* Depth from one image: what a page calls (stage SS-D2). WEBSITE_BUILD_STATUS.md
- * 3.10. No page loads this file yet.
+ * 3.10. The Scene simulator (scene.js) loads this file when an image comes
+ * without a depth map.
  *
  * A classic script. Load it after explorer-model.js, scene-model.js and
  * depth-model.js; it sets one global, MarsDepth, and does nothing until it is

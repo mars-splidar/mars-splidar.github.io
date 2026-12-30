@@ -93,9 +93,13 @@ failed; and below 360 px the examples' names are 12 px, so that *Reindeer*
 stays inside its button. The explorer, `/` and `/details/` are as in `v3.0.1`.
 Fourteen gates.
 
-**On `depth-dev`, not live (stage SS-D2, 2026-12-29).** The engine of *depth
-from one image*, for `v3.2`. Fifteen gates. No page has changed, and `/demos/`
-requests what it requested in `v3.1`.
+**On `depth-dev`, built and not launched (`v3.2`; stages SS-D2 and SS-D3,
+2026-12-29).** Guide §0.10, *`v3.2`, stage SS-D*: *depth from one image*. In
+the Scene simulator a visitor with an image and no depth map can press
+*Estimate depth from the image*. Depth Anything V2 Small, a model that is not
+part of MaRS, runs in the browser, and its estimate gives the scene its depth.
+Until an image comes without a depth map, `/demos/` requests what it requested
+in `v3.1`. Fifteen gates. Stage SS-D4 reviews and launches it.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -477,8 +481,31 @@ its copy guide §0.10.
 - **An upload is sent nowhere.** No request may carry any part of a file.
 - **The phone layout hangs on the media query**, not on a class the script
   sets, so that nothing moves when `scene.js` arrives after the first paint.
-- `audit_claims.py` checks the panel and the three scripts for what must and
-  must not be said (`check_scene_simulator`).
+- `audit_claims.py` checks the panel and its scripts, the depth engine's three
+  included, for what must and must not be said (`check_scene_simulator`).
+
+*Depth from one image*, on the page (stage SS-D3). Strings and states: guide
+§0.10, *`v3.2`, stage SS-D*. Rules: status §3.10, *The page*. The engine is
+described in its own section below.
+
+- **What the button does.** It stands in the notice of an uploaded image
+  without a depth map, if the browser can run the model and `inputSize()` is
+  not `null`. Pressed, the page decodes the kept `File` again and calls
+  `MarsDepth.estimate()`. The scene stays flat, and every control works, until
+  the estimate is there. An example never gets the button.
+- **When the scripts load.** `scene.js` adds `depth-model.js` and `depth.js`
+  (`data-depth` on `#scene-root`) the first time an image comes without a
+  depth map, once per visit. If one does not load there is no button. Nothing
+  of `demos/depth/`, and not the Worker's script, is requested before the
+  press.
+- **An estimate is not a depth map.** The scene holds it as `rho` (1 is the
+  nearest), never as `depth`. Its delays come from `MarsDepthModel.place()`,
+  not from `delayMap()`, and *Bright means near* does not apply.
+- **An estimate belongs to its scene.** `giveUp()` is called by whatever
+  replaces the scene or gives it a depth map. `job.result` never settles after
+  that, so nothing may wait for it: `est` says whether one is under way.
+- **The second forms** of the caption, the label and the mapping sentence are
+  in the markup, hidden, where the auditor reads them.
 
 The engine, from stage SS-A:
 
@@ -545,10 +572,10 @@ number of scenes changes, change `scenes` in the gate's `COUNTS` too.
 
 ### Depth from one image and the fifteenth gate (stage SS-D2)
 
-**No page uses these files yet.** They are the engine of *depth from one
-image* (`v3.2`): a visitor of the Scene simulator with an image and no depth
-map will press a button, and a depth-estimation model will run in the browser.
-Stage SS-D3 builds the button. The rules are status §3.10. The model, Depth
+The engine of *depth from one image* (`v3.2`): a visitor of the Scene
+simulator with an image and no depth map presses a button, and a
+depth-estimation model runs in the browser. The page's side of it is in the
+section above (stage SS-D3). The rules are status §3.10. The model, Depth
 Anything V2 Small, is not part of MaRS.
 
 | File | What it is |
@@ -585,6 +612,9 @@ Things to know before editing:
 - **Nothing runs from an unchecked file.** The runtime's two scripts are
   imported from the checked bytes (Blob addresses), not by path. An `import()`
   by path would fetch them again, unchecked.
+- **A content security policy**, if the site ever gets one, must therefore
+  allow scripts from `blob:` addresses in the Worker (`script-src`), and
+  WebAssembly (`'wasm-unsafe-eval'`).
 - **The Worker is ended after every estimate.** Only that gives the memory back.
 - **The files are kept in Cache Storage** (`mars-depth-v1`) under their sha256.
   A file with a new sha256 is fetched, and the old one is dropped, without a
@@ -755,9 +785,9 @@ tools/fixtures/scene_parity.json, tools/fixtures/scene/  those fixtures (SS-A)
 tools/build_scene_examples.py  the example scenes, --check is the fourteenth gate (SS-A)
 demos/data/scenes/      four example scenes + scenes.json with their provenance (SS-A)
 demos/depth/            the depth-estimation model and its runtime, made by others: manifest,
-                        NOTICE.md and licence texts beside them; no page uses them yet (SS-D2)
+                        NOTICE.md and licence texts beside them; fetched when a visitor asks for an estimate (SS-D2)
 tools/depth_model.py, demos/js/depth-model.js  depth from one image, the rule before and after the model (SS-D2)
-demos/js/depth.js, demos/js/depth-worker.mjs  its loader and its Worker; no page loads them yet (SS-D2)
+demos/js/depth.js, demos/js/depth-worker.mjs  its loader and its Worker (SS-D2); scene.js adds the loader (SS-D3)
 tools/check_depth.js    the fifteenth gate: files, rule, and the model run in Node (SS-D2)
 tools/fixtures/depth_parity.json, tools/fixtures/depth/  its fixtures (SS-D2)
 tools/build_depth_model.py  rebuilds the model file, writes demos/depth/manifest.json; not a gate (SS-D2)
@@ -1317,3 +1347,11 @@ Each build stage appends one line here.
   are the same in Node, Chrome, Firefox and WebKit. No estimate below an input
   of 210 × 98 pixels. Branch `depth-dev`, not pushed. Review pack:
   `build_instructions/review/SSD2/`.
+- **Stage SS-D3 — depth from one image: the page (2026-12-29).** The button in
+  the notice of an image without a depth map, the percentage of the download,
+  the estimate in the scene, the two refusals, giving up, a depth map uploaded
+  afterwards, and the credit line in the panel's foot. The engine is unchanged.
+  The page's cube for an estimated scene is the Python reference's, bit for
+  bit, in Chrome, Firefox and WebKit. The auditor checks the new strings.
+  Branch `depth-dev`, not pushed. Review pack:
+  `build_instructions/review/SSD3/`.

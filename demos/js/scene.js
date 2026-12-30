@@ -1,14 +1,17 @@
-/* The Scene simulator (guide 0.10), stage SS-B: the page's behaviour.
+/* The Scene simulator (guide 0.10), stages SS-B and SS-D3: the page's behaviour.
  *
  * Layout, look and behaviour are the approved concept's
  * (build_instructions/review/concepts/scene_simulator/standalone/). Every
  * number comes from js/explorer-model.js (the tables and the displayed
- * precision) and js/scene-model.js (the scene rule, the grey-PNG reader, the
- * sampler): this file holds no copy of a rule.
+ * precision), js/scene-model.js (the scene rule, the grey-PNG reader, the
+ * sampler) and, for an estimated depth map, js/depth-model.js: this file holds
+ * no copy of a rule.
  *
  * LOADING. Until its panel is first shown this file fetches nothing and
  * creates no Worker. Then: the manifest, the table of the controls' setting and
  * the four example pictures. The Workers start with the first scene.
+ * js/depth-model.js and js/depth.js are added when an image first comes without
+ * a depth map; what they fetch, only when the visitor asks for an estimate.
  *
  * SAMPLING. One job per sampling, frozen when it starts: the table, B, N, the
  * seed and the two maps. Row ranges go to idle Workers (js/scene-worker.js),
@@ -43,7 +46,8 @@
   var st = { s: 8, b: 0.5, td: 4, sig: 1, n: 200, near: 3.2, far: 11.8, flip: false, seed: 20261228, expected: false };
   var sel = { x: 0, y: 0 }, view = "slice";
   var manifest = null, manifestFailed = false, tables = {};
-  var scene = null;                  /* { example, name, W, H, g, depth, filled, stretched, view, aspect, imageFile, depthFile } */
+  var scene = null;                  /* { example, name, W, H, g, depth, rho, filled, stretched, view, aspect, imageFile, depthFile };
+                                        an upload also has { file, w0, h0 }. Of depth and rho (an estimate, 1 is the nearest) one at most is there */
   var opened = false;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -151,8 +155,8 @@
         try { size = SM.fitSize(w, h); } catch (e) { throw said(file.name + " is too small or too narrow for the demo."); }
         try { g = SM.relativeSignal(SM.resampleLuma(pixelsOf(bm), w, h, size.W, size.H)); shown = shownCopy(bm); } catch (e) { warn(e); throw unreadable(file.name); }
       } finally { bm.close(); }
-      return { example: -1, name: file.name, W: size.W, H: size.H, g: g, depth: null, filled: 0, stretched: false,
-               view: shown, aspect: w / h, imageFile: file.name, depthFile: "" };
+      return { example: -1, name: file.name, W: size.W, H: size.H, g: g, depth: null, rho: null, filled: 0, stretched: false,
+               view: shown, aspect: w / h, imageFile: file.name, depthFile: "", file: file, w0: w, h0: h };
     });
   }
   /* -> { v, w, h }: a grey PNG through the site's reader, anything else as the browser decodes it */
@@ -175,7 +179,7 @@
     var f;
     try { f = SM.fillDepth(SM.resampleNearest(d.v, d.w, d.h, sc.W, sc.H), sc.W, sc.H); }
     catch (e) { throw said(file.name + " holds no depth value, so it was not used."); }
-    sc.depth = f.depth; sc.filled = f.filled; sc.depthFile = file.name;
+    sc.depth = f.depth; sc.rho = null; sc.filled = f.filled; sc.depthFile = file.name;
     sc.stretched = Math.abs(Math.log((d.w / d.h) / sc.aspect)) > Math.log(1.02);
   }
 
@@ -187,12 +191,12 @@
 
   function useExample(i) {
     var n = ++asked, b = examples[i], name = b.getAttribute("data-name"), at = SCENES + b.getAttribute("data-example"), picture = b.querySelector("img");
-    coming = "example"; waiting = null; refusal(""); note("");
+    coming = "example"; waiting = null; giveUp(); refusal(""); clearNote();
     loading = Promise.all([bytesOf(at + "_signal.png").then(SM.decodeGreyPng), bytesOf(at + "_depth.png").then(SM.decodeGreyPng), picture.decode()])
       .then(function (r) {
         if (n !== asked) return;
-        st.flip = false; $("ss-in-flip").checked = false;
-        setScene({ example: i, name: name, W: r[0].width, H: r[0].height, g: SM.relativeSignal(r[0].samples), depth: SM.depthValues(r[1]),
+        st.flip = false;
+        setScene({ example: i, name: name, W: r[0].width, H: r[0].height, g: SM.relativeSignal(r[0].samples), depth: SM.depthValues(r[1]), rho: null,
                    filled: 0, stretched: false, view: picture, aspect: 1, imageFile: "", depthFile: "" });
         fold(true);
       }).catch(function (e) { warn(e); if (n === asked) back(said(name + " did not load. Reload the page to try again.")); });
@@ -201,7 +205,8 @@
   function useImage(file, pair) {
     if (pair) waiting = pair;
     var n = ++asked, depth = waiting;
-    coming = "upload"; refusal(""); note("");
+    coming = "upload"; giveUp(); refusal(""); clearNote();
+    if (!depth) loadEngine();
     loading = Promise.all([readImage(file), depth ? readDepth(depth).then(null, function (e) { return { refused: e }; }) : null])
       .then(function (r) {
         if (n !== asked) return;
@@ -218,7 +223,7 @@
   }
   function useDepth(file) {
     var n = asked;
-    refusal(""); note("");
+    refusal(""); clearNote();
     if (coming !== "upload") {       /* no image to go with: it waits for the next one */
       waiting = file; fold(false); notice();
       readDepth(file).catch(function (e) { if (waiting === file) { waiting = null; back(e); } });
@@ -227,7 +232,9 @@
     loading = Promise.all([readDepth(file), loading]).then(function (r) {
       if (n !== asked) return;
       if (!scene || scene.example >= 0) { waiting = file; notice(); return; }      /* the image before it was refused */
-      fitDepth(scene, r[0], file); setScene(scene);
+      fitDepth(scene, r[0], file);
+      if (failedEstimate) refusal("");                    /* it asked for this depth map */
+      setScene(scene);
     }).catch(function (e) { if (n === asked) back(e); });
   }
   function back(e) {                 /* a refusal: the scene is as it was */
@@ -237,32 +244,114 @@
   }
 
   function setScene(sc) {
+    if (est && (est.scene !== sc || sc.depth)) giveUp();
+    if (sc.rho) st.flip = false;
     if (!scene || scene.W !== sc.W || scene.H !== sc.H) sel = { x: Math.round(0.36 * sc.W), y: Math.round(0.55 * sc.H) };
     scene = sc; moved = false; rel = null;
     root.setAttribute("data-scene", "ready");
-    var files = [sc.imageFile, sc.depthFile].filter(Boolean).join(", ");
+    var files = [sc.imageFile, sc.depthFile, sc.rho ? "depth estimated" : ""].filter(Boolean).join(", ");
     setText("ss-scene-label", sc.example >= 0 ? "Example: " + sc.name : (sc.depthFile ? "Your files: " : "Your file: ") + files);
-    setText("ss-fold-name", sc.example >= 0 ? sc.name : files);
+    setText("ss-fold-name", sc.example >= 0 ? sc.name : files); $("ss-fold-name").classList.toggle("is-est", !!sc.rho);
+    $("ss-in-flip").checked = st.flip; $("ss-in-flip").disabled = !!sc.rho; $("ss-in-flip").parentNode.classList.toggle("is-off", !!sc.rho);
+    [["ss-cap-depth", !sc.rho], ["ss-cap-est", sc.rho], ["ss-map-depth", !sc.rho], ["ss-map-est", sc.rho]].forEach(function (p) { $(p[0]).hidden = !p[1]; });
+    $("ss-cv-depth").setAttribute("aria-label", sc.rho ? $("ss-alt-est").textContent : DEPTH_LABEL);
     each(examples, function (b, i) { b.setAttribute("aria-pressed", i === sc.example ? "true" : "false"); });
     each([$("ss-cv-slice"), $("ss-cv-image"), $("ss-cv-depth")], function (cv) { cv.tabIndex = 0; });
     notice(); restart();
   }
   function share(a, n) { var p = Math.max(0.1, 100 * a / n); return F.fixed(p, p < 9.95 ? 1 : 0); }     /* some, so never 0.0 */
+  var DEPTH_LABEL = $("ss-cv-depth").getAttribute("aria-label");
   function notice() {                /* what the scene still needs, or what was done to its depth map */
-    var s = [];
+    var s = [], offer = false;
     if (waiting) s.push("Add the image too. It sets each pixel's signal.");
     else if (scene && scene.example < 0) {
-      if (!scene.depth) s.push("No depth map yet, so every pixel sits at the same distance. Add a depth map to give the scene its depth.");
+      if (scene.rho) s.push("This depth map is an estimate from the image, not a measurement. It was made in your browser by Depth Anything V2 Small, a model that is not part of MaRS. An image with no depth in it, such as a screenshot, gets a depth map too.");
+      else if (!scene.depth) {
+        loadEngine(); offer = canEstimate();
+        s.push("No depth map yet, so every pixel sits at the same distance. Add a depth map" + (offer ? ", or estimate one from the image." : " to give the scene its depth."));
+      }
       if (scene.filled) s.push(share(scene.filled, scene.W * scene.H) + " % of the depth map had no measurement. Those pixels took the nearest known value.");
       if (scene.stretched) s.push("The depth map has a different shape from the image and was stretched to fit.");
     }
+    onItsWay = false;
+    $("ss-est").hidden = !offer; $("ss-btn-est").disabled = !!est;
+    setText("ss-est-line", est && est.line || SIZE_LINE);
     note(s.join(" "));
   }
-  function note(s) { setText("ss-msg-info", s); $("ss-msg-info").hidden = !s; speak("ss-live-note", s, 300); }
-  function refusal(s) { setText("ss-msg-err", s); $("ss-msg-err").hidden = !s; }
+  function note(s) { setText("ss-msg-info", s); $("ss-info").hidden = !s; speak("ss-live-note", s, 300); }
+  var onItsWay = false;              /* a file is being read: notice() is called when that is over */
+  function clearNote() { onItsWay = true; note(""); }
+  var failedEstimate = false;        /* the refusal shown is an estimate's */
+  function refusal(s, ofEstimate) { failedEstimate = !!ofEstimate; setText("ss-msg-err", s); $("ss-msg-err").hidden = !s; }
+
+  /* ---------------------------------------------------------- depth from the image (guide 0.10, v3.2)
+     js/depth.js does the work and documents it. An estimate belongs to the scene
+     it was started for: whatever replaces that scene, or gives it a depth map,
+     gives the estimate up, and `est` is no longer it. */
+  var est = null;                    /* the estimate under way: { scene, job, stage, line, keys } */
+  var engine = null;                 /* the two scripts: null, "loading", "ready" or "failed" */
+  var able = null;                   /* can this browser run the model? asked once */
+  var SIZE_LINE = $("ss-est-line").textContent;
+
+  function loadEngine() {            /* once per visit; without it there is no button and nothing is said */
+    if (engine) return;
+    engine = "loading";
+    Promise.all(root.getAttribute("data-depth").split(" ").map(function (src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.async = false;             /* in this order */
+        s.onload = resolve; s.onerror = function () { reject(new Error(src + " did not load")); };
+        s.src = src; document.head.appendChild(s);
+      });
+    })).then(function () { engine = "ready"; if (!onItsWay) notice(); }, function (e) { engine = "failed"; warn(e); });
+  }
+  function canEstimate() {
+    if (engine !== "ready") return false;
+    if (able === null) able = window.MarsDepth.supported();
+    return able && !!window.MarsDepthModel.inputSize(scene.w0, scene.h0);
+  }
+  function giveUp() {
+    if (est && est.job) est.job.giveUp();
+    est = null;
+  }
+  function estimate(keys) {
+    var e = est = { scene: scene, job: null, stage: "", line: "", keys: keys };
+    refusal(""); notice();
+    bitmapOf(e.scene.file).then(function (bm) {
+      try {
+        if (e !== est) return null;
+        e.job = window.MarsDepth.estimate({ pixels: pixelsOf(bm), width: bm.width, height: bm.height, onStage: function (s) { stage(e, s); } });
+      } finally { bm.close(); }
+      return e.job.result;
+    }).then(function (r) {
+      if (e !== est) return;
+      e.scene.rho = window.MarsDepthModel.relativeNearness(r.q, r.w, r.h, e.scene.W, e.scene.H).rho;
+      est = null; setScene(e.scene);
+      refocus(e, $(docked ? "ss-btn-fold" : "ss-cv-depth"));               /* the button is gone */
+    }).catch(function (err) {
+      if (e !== est) return;
+      est = null; warn(err.detail || err);
+      refusal(err.kind === "load" ? "The depth model did not load. Press the button to try again."
+                                  : "The depth could not be estimated in this browser. Add a depth map instead.", true);
+      fold(false); notice(); refocus(e, $("ss-btn-est"));
+    });
+  }
+  function stage(e, s) {             /* the line beside the button; a screen reader hears each sentence once, without the number */
+    if (e !== est) return;
+    var fetching = s.stage === "fetching", text = fetching ? "Downloading the depth model\u2026" : "Estimating depth\u2026";
+    e.line = fetching ? text + " " + Math.floor(100 * s.done / s.total) + " %" : text;
+    setText("ss-est-line", e.line);
+    if (e.stage !== text) { e.stage = text; speak("ss-live-note", text, 0); }
+  }
+  /* a button that is disabled or hidden loses the focus: if it was pressed with a key, the focus goes on
+     from here, unless it is elsewhere by now */
+  function refocus(e, el) {
+    var a = document.activeElement;
+    if (e.keys && (!a || a === document.body || a === $("ss-btn-est"))) el.focus({ preventScroll: true });
+  }
 
   /* ---------------------------------------------------------- sampling */
-  var rel = null;                    /* { of, flip, map }: the relative depth of the scene */
+  var rel = null;                    /* { of, flip, map }: the relative depth of the scene, 0 the nearest */
   var job = null;                    /* the sampling under way, or the last one: frozen when it starts */
   var full = null;                   /* the last complete cube: a job */
   var pool = [];                     /* the two cube buffers */
@@ -271,10 +360,13 @@
   var workers = null;                /* null: not started; []: none to be had, sample here */
 
   function relOf() {
-    if (!rel || rel.of !== scene.depth || rel.flip !== st.flip)
-      rel = { of: scene.depth, flip: st.flip, map: scene.depth ? SM.relativeDepth(scene.depth, st.flip).rel : new Float64Array(scene.W * scene.H).fill(0.5) };
+    var of = scene.rho || scene.depth;
+    if (!rel || rel.of !== of || rel.flip !== st.flip)
+      rel = { of: of, flip: st.flip, map: scene.rho ? scene.rho.map(function (r) { return 1 - r; }) : scene.depth ? SM.relativeDepth(scene.depth, st.flip).rel : new Float64Array(scene.W * scene.H).fill(0.5) };
     return rel.map;
   }
+  /* an estimate is inverse depth and has its own placement (status 3.10, step 5) */
+  function delays(map) { return scene.rho ? window.MarsDepthModel.place(scene.rho, st.near, st.far).tau : SM.delayMap(map, st.near, st.far); }
   function buffer(len, keep) {       /* a cube buffer that is not `keep`; never more than two are held */
     var b = pool.filter(function (x) { return x.length === len && x !== keep; })[0] || new Uint16Array(len);
     pool = keep ? [b, keep] : [b];
@@ -294,7 +386,7 @@
     full = last;
     if (nb !== tb.nBins) { t = Math.min(tb.nBins - 1, Math.floor(t) * tb.nBins / nb); nb = tb.nBins; }
     job = { gen: ++gen, scene: scene, dead: false, key: key(), table: tb, nb: tb.nBins, W: W, H: H, B: st.b, N: st.n, seed: st.seed, rel: map,
-            S: SM.signalMap(scene.g, st.s), tau: SM.delayMap(map, st.near, st.far),
+            S: SM.signalMap(scene.g, st.s), tau: delays(map),
             cube: buffer(n * tb.nBins, last && last.cube), counts: new Int32Array(n), peak: new Float32Array(n), rows: new Uint8Array(H),
             left: H, done: false, k: last ? last.k : 1, clamped: 0, cold: !workers, t0: performance.now(), prepared: null };
     queue = [];
@@ -430,7 +522,7 @@
   var depthSheet = null, sliceSheet = null;
   function paintImage(ctx, b) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(scene.view, b.x, b.y, b.w, b.h); }
   function paintDepth(ctx, b) {      /* empty without a depth map */
-    if (!scene.depth) { ctx.fillStyle = C.grid; ctx.fillRect(b.x, b.y, b.w, b.h); return; }
+    if (!scene.depth && !scene.rho) { ctx.fillStyle = C.grid; ctx.fillRect(b.x, b.y, b.w, b.h); return; }
     var map = relOf(), i, k;
     if (!depthSheet || depthSheet.of !== map) {
       depthSheet = sheet(scene.W, scene.H); depthSheet.of = map;
@@ -682,6 +774,7 @@
   function given(input, use) { on(input, "change", function () { var f = this.files[0]; this.value = ""; if (f) use(f); }); }
   given("ss-file-image", function (f) { useImage(f, null); });
   given("ss-file-depth", useDepth);
+  on("ss-btn-est", "click", function (ev) { if (!est) estimate(ev.detail === 0); });
   ["dragenter", "dragover"].forEach(function (n) { on("ss-drop", n, function (ev) { ev.preventDefault(); this.classList.add("is-over"); }); });
   ["dragleave", "drop"].forEach(function (n) { on("ss-drop", n, function () { this.classList.remove("is-over"); }); });
   ["dragover", "drop"].forEach(function (n) {      /* a file let go beside the area does not replace the page */

@@ -23,7 +23,8 @@ demo first since `v2.2`, 2026-10-29; the results at SBR 0.6 and SBR 1.0
 since `v2.3`, 2026-10-30; independent sliders and the Ablation's originals and
 zoom rows since `v2.4`, 2026-10-31; the demo lab, linked from `/`, since
 `v3.0`, 2026-12-17; its phone hotfix `v3.0.1`, 2026-12-23; the Scene
-simulator since `v3.1`, 2026-12-29):
+simulator since `v3.1`, 2026-12-29; depth from one image in it since `v3.2`,
+2026-12-30):
 
 | Path | What it is |
 |---|---|
@@ -93,13 +94,18 @@ failed; and below 360 px the examples' names are 12 px, so that *Reindeer*
 stays inside its button. The explorer, `/` and `/details/` are as in `v3.0.1`.
 Fourteen gates.
 
-**On `depth-dev`, built and not launched (`v3.2`; stages SS-D2 and SS-D3,
-2026-12-29).** Guide §0.10, *`v3.2`, stage SS-D*: *depth from one image*. In
-the Scene simulator a visitor with an image and no depth map can press
-*Estimate depth from the image*. Depth Anything V2 Small, a model that is not
-part of MaRS, runs in the browser, and its estimate gives the scene its depth.
-Until an image comes without a depth map, `/demos/` requests what it requested
-in `v3.1`. Fifteen gates. Stage SS-D4 reviews and launches it.
+**v3.2 in one paragraph (2026-12-30, tag `v3.2`; built by SS-D2 and SS-D3,
+reviewed and merged by SS-D4).** Guide §0.10, *`v3.2`, stage SS-D*: *depth
+from one image*. In the Scene simulator a visitor with an image and no depth
+map can press *Estimate depth from the image*. Depth Anything V2 Small, a
+model that is not part of MaRS, runs in the browser, and its estimate gives
+the scene its depth. Until an image comes without a depth map, `/demos/`
+requests what it requested in `v3.1`. SS-D4 changed four things: on phones the
+folded row of step 1 gives an estimate's name a row of its own; the depth
+picture's `figcaption` is the last child of its `figure` again; the head of
+`depth.js` says who loads it; and the drop area's text says that an image
+alone is enough (the author's text). The explorer, `/` and `/details/` are as
+in `v3.1`. Fifteen gates.
 
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
@@ -1355,3 +1361,9 @@ Each build stage appends one line here.
   bit, in Chrome, Firefox and WebKit. The auditor checks the new strings.
   Branch `depth-dev`, not pushed. Review pack:
   `build_instructions/review/SSD3/`.
+- **Stage SS-D4 — depth from one image: independent review, merge and launch,
+  `v3.2` (2026-12-30).** The four changes named in the `v3.2` paragraph above,
+  each its own commit. The claims, the copy, the numbers, the requests, the
+  faults, the phone layout and the regression against `v3.1` were measured
+  again in Chrome, Firefox and WebKit. Merged into `main` (`--no-ff`) and
+  tagged `v3.2`. Review pack: `build_instructions/review/SSD4/`.

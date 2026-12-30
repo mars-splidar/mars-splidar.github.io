@@ -957,7 +957,7 @@ SCENE_NOTICE = [
 ]
 SCENE_FORBIDDEN = [
     ("a time or a speed word [#6, #7]", re.compile(
-        r"\bms\b|\bmilliseconds?\b|\bseconds?\b|\breal[\s-]+time\b|\binstant(ly|aneous(ly)?)?\b|\bfast(er|est)?\b|"
+        r"\bms\b|\bmilliseconds?\b|\bseconds?\b|\bminutes?\b|\bhours?\b|\breal[\s-]+time\b|\binstant(ly|aneous(ly)?)?\b|\bfast(er|est)?\b|"
         r"\bquick(er|ly)?\b|\bspeed(s|up|-up)?\b|\bfps\b|\bframe\s+rate\b", re.I)),
     ("one table or one simulator for everything [#1]", re.compile(r"\bany\s+(scene|sensor)\b|\bfull\s+simulator\b", re.I)),
     ("a comparison [#2, #3]", re.compile(r"\bgold[\s-]+standard\b|\bPoisson\b", re.I)),

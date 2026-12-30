@@ -34,7 +34,7 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto"), { 
 const REPO = path.resolve(__dirname, ".."), DEPTH = path.join(REPO, "demos/depth"), FILES = path.join(REPO, "tools/fixtures/depth");
 const M = require(path.join(REPO, "demos/js/explorer-model.js")), S = require(path.join(REPO, "demos/js/scene-model.js")), D = require(path.join(REPO, "demos/js/depth-model.js"));
 
-const COUNTS = { files: 9, pins: 4, fixture_files: 6, constants: 12, sizes: 54, tensors: 13, outputs: 26, model: 2 };
+const COUNTS = { files: 9, pins: 4, fixture_files: 6, constants: 12, sizes: 65, tensors: 13, outputs: 26, model: 2 };
 /* whoever replaces a file of demos/depth/ changes these on purpose: README.md, "Depth from one image" */
 const PINS = {
   "model_v16s.onnx": "9515a68547a3c9c9c2e56f6eaf99b27f33755aee153d08612337514d790f5e49",

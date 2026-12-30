@@ -34,22 +34,23 @@
 
   var LONG_INPUT = 322;                   /* the input's long side, pixels */
   var PATCH = 14;                         /* both sides are multiples of the model's patch */
-  var MIN_LONG = 112, MIN_SHORT = 28;     /* no estimate below these sides of the image */
+  var MIN_LONG = 210, MIN_SHORT = 98;     /* no estimate if the input would be smaller */
   var MEAN = [0.485, 0.456, 0.406];       /* red, green, blue */
   var STD = [0.229, 0.224, 0.225];
 
   /* { w, h } of the model's input for an image of w0 x h0, or null: no estimate.
      Nothing is enlarged: a side that rounds to more than the image has goes down
-     to the multiple of 14 below it. */
+     to the multiple of 14 below it. An input below MIN_LONG or MIN_SHORT gets no
+     estimate: there the model often orders near and far wrongly. So a small image
+     gets none, and neither does a very long and narrow one. */
   function inputSize(w0, h0) {
-    var long = Math.max(w0, h0);
-    if (!(long >= MIN_LONG && Math.min(w0, h0) >= MIN_SHORT)) return null;
-    var s = Math.min(LONG_INPUT, long) / long;
+    var long = Math.max(w0, h0), s = Math.min(LONG_INPUT, long) / long;
     function side(n) {
       var m = PATCH * Math.max(2, M.rint(n * s / PATCH));
       return m > n ? PATCH * Math.floor(n / PATCH) : m;
     }
-    return { w: side(w0), h: side(h0) };
+    var w = side(w0), h = side(h0);
+    return Math.max(w, h) >= MIN_LONG && Math.min(w, h) >= MIN_SHORT ? { w: w, h: h } : null;
   }
 
   /* 8-bit pixels in row order, three or four numbers each (a fourth is ignored)

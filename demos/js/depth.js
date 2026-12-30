@@ -7,7 +7,7 @@
  * by nothing else.
  *
  *   MarsDepth.supported()        can this browser do it? true or false. Requests nothing.
- *   MarsDepthModel.inputSize(w0, h0)      null: the image is too small, offer no estimate
+ *   MarsDepthModel.inputSize(w0, h0)      null: too small or too narrow, offer no estimate
  *
  *   var job = MarsDepth.estimate({ pixels: rgba, width: w0, height: h0, onStage: f });
  *     pixels    8-bit RGBA (canvas ImageData.data) or RGB, at the image's own size.
@@ -31,7 +31,7 @@
  *                 when the estimate is over.
  *
  * One estimate at a time: estimate() gives up the one that is still running.
- * An image that is too small, or pixels that do not fit the size, throw a
+ * An image that is too small or too narrow, or pixels that do not fit the size, throw a
  * RangeError from estimate() itself.
  *
  * The work is in depth-worker.mjs, a module Worker that is ended after every

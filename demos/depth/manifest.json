@@ -57,8 +57,8 @@
  "input": {
   "long_side": 322,
   "patch": 14,
-  "min_long": 112,
-  "min_short": 28,
+  "min_long": 210,
+  "min_short": 98,
   "mean": [
    0.485,
    0.456,

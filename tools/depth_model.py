@@ -42,7 +42,7 @@ FILES = REPO / "tools" / "fixtures" / "depth"
 
 LONG_INPUT = 322                      # the input's long side, pixels
 PATCH = 14                            # both sides are multiples of the model's patch
-MIN_LONG, MIN_SHORT = 112, 28         # no estimate below these sides of the image
+MIN_LONG, MIN_SHORT = 210, 98         # no estimate if the input would be smaller: see input_size
 MEAN = (0.485, 0.456, 0.406)          # red, green, blue
 STD = (0.229, 0.224, 0.225)
 
@@ -55,16 +55,19 @@ def input_size(w0: int, h0: int) -> tuple[int, int] | None:
     """(w, h) of the model's input for an image of w0 x h0; None: no estimate.
 
     Nothing is enlarged: a side that rounds to more than the image has goes
-    down to the multiple of 14 below it.
+    down to the multiple of 14 below it. An input with a long side below
+    MIN_LONG or a short side below MIN_SHORT gets no estimate: there the model
+    often orders near and far wrongly, and sometimes the wrong way round
+    (measured in stage SS-D2: build_instructions/review/SSD2/small_images.txt).
+    So a small image gets none, and neither does a very long and narrow one.
     """
-    if max(w0, h0) < MIN_LONG or min(w0, h0) < MIN_SHORT:
-        return None
     s = min(LONG_INPUT, max(w0, h0)) / max(w0, h0)
 
     def side(n):
         m = PATCH * max(2, sm.rint(n * s / PATCH))
         return PATCH * (n // PATCH) if m > n else m
-    return side(w0), side(h0)
+    w, h = side(w0), side(h0)
+    return (w, h) if max(w, h) >= MIN_LONG and min(w, h) >= MIN_SHORT else None
 
 
 def input_tensor(img: np.ndarray) -> np.ndarray:
@@ -191,8 +194,9 @@ def made_output(c: dict) -> np.ndarray:
 SIZES = [
     (671, 555), (450, 375), (555, 671), (375, 450), (4032, 3024), (3024, 4032), (8064, 6048), (1920, 1080), (640, 480), (322, 322),
     (323, 323), (321, 321), (1000, 1000), (500, 333), (333, 500),
-    (2000, 130), (130, 2000), (3000, 188), (5000, 28), (28, 5000), (1000, 63), (600, 30),           # long and narrow
-    (112, 112), (111, 111), (112, 28), (28, 112), (111, 28), (112, 27), (27, 112), (113, 29), (4000, 27), (27, 4000), (111, 110),  # the limits
+    (2000, 130), (130, 2000), (3000, 188), (5000, 28), (28, 5000), (1000, 63), (600, 30), (112, 112), (112, 28), (28, 112),     # none
+    (210, 210), (209, 209), (210, 98), (98, 210), (209, 98), (98, 209), (210, 97), (97, 210), (211, 99), (218, 101), (215, 180),  # the limits
+    (1000, 283), (1000, 282), (283, 1000), (282, 1000), (3220, 910), (3220, 909), (4000, 200), (200, 4000),        # and for a large image
     (1, 1), (13, 400), (400, 13),
     (315, 315), (317, 300), (300, 317), (120, 120), (300, 120), (120, 300), (119, 119), (287, 119), (133, 125), (322, 125), (324, 325),
     (329, 34), (34, 329), (35, 322), (322, 35), (322, 49), (49, 322), (238, 239),                    # a rounded side would exceed its own; halves
@@ -201,21 +205,21 @@ IMAGES = [
     {"name": "landscape noise, no whole ratio", "w": 701, "h": 397, "seed": 501, "block": 1},
     {"name": "portrait noise, no whole ratio", "w": 397, "h": 701, "seed": 502, "block": 1},
     {"name": "blocks, 1600 x 1200", "w": 1600, "h": 1200, "seed": 503, "block": 23},
-    {"name": "smaller than the input, 200 x 150", "w": 200, "h": 150, "seed": 504, "block": 3},
-    {"name": "portrait, a side rounded down, 120 x 300", "w": 120, "h": 300, "seed": 505, "block": 1},
+    {"name": "smaller than the input, 250 x 190", "w": 250, "h": 190, "seed": 504, "block": 3},
+    {"name": "portrait, both sides rounded down, 120 x 300", "w": 120, "h": 300, "seed": 505, "block": 1},
     {"name": "exactly the input, 322 x 266", "w": 322, "h": 266, "seed": 506, "block": 1},
-    {"name": "at both limits, 112 x 28", "w": 112, "h": 28, "seed": 507, "block": 1},
-    {"name": "narrow, 28 x 112", "w": 28, "h": 112, "seed": 508, "block": 1},
-    {"name": "long, 1000 x 63", "w": 1000, "h": 63, "seed": 509, "block": 4},
-    {"name": "black", "w": 160, "h": 120, "seed": 510, "block": 0},
+    {"name": "at both limits, 210 x 98", "w": 210, "h": 98, "seed": 507, "block": 1},
+    {"name": "at both limits, 98 x 210", "w": 98, "h": 210, "seed": 508, "block": 1},
+    {"name": "as long and narrow as it gets, 1000 x 283", "w": 1000, "h": 283, "seed": 509, "block": 4},
+    {"name": "black", "w": 280, "h": 210, "seed": 510, "block": 0},
 ]
 OUTPUTS = [
     {"name": "noise, landscape", "of": [701, 397], "seed": 601, "levels": 0},
     {"name": "noise, portrait", "of": [397, 701], "seed": 602, "levels": 0},
     {"name": "noise, the widest range", "of": [397, 701], "seed": 602, "levels": 0, "near": 1.5, "far": 13.4},
     {"name": "noise, nearest and farthest 0.5 m apart", "of": [701, 397], "seed": 601, "levels": 0, "near": 7.1, "far": 7.6},
-    {"name": "a scene smaller than 128", "of": [120, 113], "seed": 603, "levels": 0},
-    {"name": "long and narrow", "of": [1000, 63], "seed": 604, "levels": 0},
+    {"name": "the smallest scene", "of": [210, 98], "seed": 603, "levels": 0},
+    {"name": "long and narrow", "of": [283, 1000], "seed": 604, "levels": 0},
     {"name": "flat", "of": [640, 480], "seed": 605, "levels": 1},
     {"name": "all zero", "of": [640, 480], "seed": 606, "levels": 1, "set": [[0, 1, 78000, 0]]},
     {"name": "ties at both percentiles", "of": [640, 480], "seed": 607, "levels": 5},

@@ -1,0 +1,30 @@
+{
+ "terms": "The datasets page grants permission to use and publish all its images and disparity maps, and requests a citation of the paper of the set used.",
+ "terms_url": "https://vision.middlebury.edu/stereo/data/",
+ "views": {
+  "reindeer": {
+   "file": "reindeer.rgb",
+   "format": "8-bit RGB, rows from the top, no header",
+   "width": 671,
+   "height": 555,
+   "sha256": "537d5fd0e7278b74f3170c76d7db95719c91e98318592791e4e5292e9ad5f6f1",
+   "from": "https://vision.middlebury.edu/stereo/data/scenes2005/HalfSize/Reindeer/Illum1/Exp1/view1.png",
+   "png_sha256": "5ea5e4a8d8a75973d4d2159866c94f2e22580b70e280a801381d1389afea5d09",
+   "cite": "D. Scharstein and C. Pal. Learning conditional random fields for stereo. CVPR 2007."
+  },
+  "teddy": {
+   "file": "teddy.rgb",
+   "format": "8-bit RGB, rows from the top, no header",
+   "width": 450,
+   "height": 375,
+   "sha256": "d3ba4607bd48b55dedcef4edbf7807eb856fd0d84863f91cc1c6a6237c09bc6f",
+   "from": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/im2.png",
+   "png_sha256": "092142723fd63f1f4867daaf66d85e8228a4fe2c704becd0091b7b599e618f00",
+   "cite": "D. Scharstein and R. Szeliski. High-accuracy stereo depth maps using structured light. CVPR 2003, volume 1, pages 195-202."
+  }
+ },
+ "outputs": {
+  "*_v16s.f32": "the output of demos/depth/model_v16s.onnx for that view: float32, 266 rows of 322, written by `node tools/check_depth.js --write-outputs`",
+  "*_float32.f32": "the same from the float32 model.onnx (manifest.json, model.source), written by `python3 tools/depth_model.py --reference MODEL.onnx` with onnxruntime 1.31.1 on one thread"
+ }
+}

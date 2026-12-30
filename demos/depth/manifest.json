@@ -1,0 +1,106 @@
+{
+ "version": 1,
+ "made_by": "tools/build_depth_model.py --manifest",
+ "fetched_bytes": 64597045,
+ "fetched": [
+  {
+   "role": "runtime-js",
+   "path": "ort.wasm.min.mjs",
+   "bytes": 53725,
+   "sha256": "c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234"
+  },
+  {
+   "role": "runtime-glue",
+   "path": "ort-wasm-simd-threaded.mjs",
+   "bytes": 24738,
+   "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"
+  },
+  {
+   "role": "runtime-wasm",
+   "path": "ort-wasm-simd-threaded.wasm",
+   "bytes": 14848852,
+   "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+  },
+  {
+   "role": "model",
+   "path": "model_v16s.onnx",
+   "bytes": 49669730,
+   "sha256": "9515a68547a3c9c9c2e56f6eaf99b27f33755aee153d08612337514d790f5e49"
+  }
+ ],
+ "texts": [
+  {
+   "role": "text",
+   "path": "NOTICE.md",
+   "bytes": 2016,
+   "sha256": "257151ae590200ffc7ed2d347d0a87294ca2a8a933bc45bed761126d5a9e1f32"
+  },
+  {
+   "role": "text",
+   "path": "licences/Apache-2.0.txt",
+   "bytes": 11357,
+   "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  {
+   "role": "text",
+   "path": "licences/onnxruntime-LICENSE.txt",
+   "bytes": 1073,
+   "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+  },
+  {
+   "role": "text",
+   "path": "licences/onnxruntime-ThirdPartyNotices.txt",
+   "bytes": 338088,
+   "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3"
+  }
+ ],
+ "input": {
+  "long_side": 322,
+  "patch": 14,
+  "min_long": 112,
+  "min_short": 28,
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ },
+ "model": {
+  "name": "Depth Anything V2 Small",
+  "authors": "Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng, Hengshuang Zhao",
+  "paper": "Depth Anything V2. NeurIPS 2024. arXiv:2406.09414",
+  "makers_repository": "https://github.com/DepthAnything/Depth-Anything-V2",
+  "license": "Apache-2.0",
+  "source": {
+   "repository": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+   "commit": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+   "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx",
+   "bytes": 99060839,
+   "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
+  },
+  "change": "The float32 initializers of 256 values or more (208 of 334) are stored as float16, each followed by a Cast to float32. The arithmetic stays float32.",
+  "built_with": {
+   "tool": "tools/build_depth_model.py",
+   "tool_version": 1,
+   "onnx": "1.24.0",
+   "numpy": "2.6.0"
+  },
+  "rebuilt": "tools/build_depth_model.py gives the shipped bytes again"
+ },
+ "runtime": {
+  "package": "onnxruntime-web",
+  "version": "1.31.1",
+  "build": "CPU only (WebAssembly), used with one thread",
+  "tarball": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz",
+  "tarball_sha256": "bdccdb9fbb9ab537247c0c734e9b1d2b1b338b4f2a09faa58f0dc1cfa27c312c",
+  "repository": "https://github.com/microsoft/onnxruntime",
+  "tag": "v1.31.1",
+  "tag_commit": "6af1a932e2286d5c58166085d24c68783033edee",
+  "license": "MIT"
+ }
+}

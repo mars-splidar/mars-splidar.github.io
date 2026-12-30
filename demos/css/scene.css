@@ -78,6 +78,11 @@
 .ss-msg { margin: 0; padding: 0.4rem 0.6rem; border-radius: 4px; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
 .ss-msg[hidden] { display: none; }
 .ss-msg--info { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--dark); }
+.ss-msg > p { margin: 0; }
+.ss-est { display: flex; align-items: center; gap: 0.35rem 0.8rem; margin: 0.45rem 0 0.15rem; }
+.ss-est[hidden] { display: none; }
+.ss-est__btn { flex: none; min-height: 32px; }
+.ss-est__line { min-width: 0; font-size: 0.75rem; color: var(--dark); font-variant-numeric: tabular-nums; }
 .ss-msg--err { background: #fff; border: 1px solid var(--red); color: var(--red); }
 .ss-place { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.5rem 1.4rem; align-items: center; }
 .ss-range2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.4rem; }
@@ -86,6 +91,7 @@
 .ss-hist__foot .ex-chk { align-items: center; }
 .ss-place .ex-chk input,
 .ss-hist__foot .ex-chk input { margin: 0; }
+.ss-place .ex-chk.is-off { color: var(--grey); cursor: default; }       /* the direction of an estimate is known */
 .ss-fold { display: none; }                                         /* phones only */
 
 /* ---- 2. the sensor ---- */
@@ -125,6 +131,7 @@
 .ss-hist__foot .ex-sub { margin: 0; }
 .ss-err { margin: 0; padding: 0.8rem 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 4px; font-size: 0.875rem; color: var(--dark); }
 .ss-err[hidden] { display: none; }
+.ss-credit { margin-top: 0.15rem; }                                 /* the foot's second line */
 /* a table on its way: the last pictures stay, dimmed; a table that failed: no picture */
 .ss[data-state="loading"][data-scene="ready"] .ss-frame canvas,
 .ss[data-state="loading"][data-scene="ready"] .ss-cv-hist,
@@ -162,6 +169,8 @@
   .ss-file { min-height: 44px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; }
   .ss-ex-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ss-range2 { grid-template-columns: minmax(0, 1fr); }
+  .ss-est { display: grid; grid-template-columns: minmax(0, 1fr); }  /* the button as wide as the notice, the line under it */
+  .ss-est__btn { min-height: 44px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; }
   #demo-1 input[type="range"] { height: 44px; margin-top: 0; }
   .ss-ctl .ex-seg button { min-height: 44px; }
   .ss-place .ex-chk,
@@ -192,6 +201,10 @@
   .ss[data-scene="ready"] .ss-fold { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
   .ss-fold__cv { display: block; width: 44px; height: 44px; background: #e9ecea; border: 1px solid var(--rule); }
   .ss-fold__name { font-size: 0.8125rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* with an estimate: a row of its own under the pictures and the button, over the whole width, so that
+     "depth estimated" is never cut off and never squeezed into the column between them */
+  .ss[data-scene="ready"] .ss-fold__name.is-est { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .ss[data-scene="ready"] .ss-fold__name.is-est + .ex-btn { grid-column: 4; grid-row: 1; }
   #ss-scene.is-folded .ss-scene__body { display: none; }
   .ss-thumb { display: none; }
   .ss-drop { grid-template-columns: minmax(0, 1fr); }

@@ -198,7 +198,7 @@
         <h1 id="demo-1-h">Scene simulator</h1>
         <p class="ss-lead">Upload an image and its depth map, set the sensor, and look into the histogram cube that MaRS samples for it. No files? Start from an example.</p>
 
-        <div class="ss" id="scene-root" data-tables="data/tables/" data-scenes="data/scenes/" data-worker="js/scene-worker.js" data-state="loading" data-scene="none">
+        <div class="ss" id="scene-root" data-tables="data/tables/" data-scenes="data/scenes/" data-worker="js/scene-worker.js" data-depth="js/depth-model.js js/depth.js" data-state="loading" data-scene="none">
 
           <!-- 1. the scene -->
           <section class="ss-card" id="ss-scene" aria-labelledby="ss-h-scene">
@@ -225,11 +225,12 @@
                   </figure>
                   <figure class="ss-thumb">
                     <canvas id="ss-cv-depth" role="img" aria-label="The depth map, near in light and far in dark. Click to choose a pixel."></canvas>
-                    <figcaption>Depth map, light is near</figcaption>
+                    <span id="ss-alt-est" hidden>The estimated depth map, near in light and far in dark. Click to choose a pixel.</span>
+                    <figcaption><span id="ss-cap-depth">Depth map, light is near</span><span id="ss-cap-est" hidden>Estimated depth, light is near</span></figcaption>
                   </figure>
                   <div class="ss-drop__text">
                     <h3>Upload an image and its depth map</h3>
-                    <p>The image sets each pixel's signal, the depth map its delay. You can also drop both files here. PNG, JPEG or WebP. A grey PNG depth map may have 16 bits.</p>
+                    <p>The image sets each pixel's signal, the depth map its delay. Upload both if you have them. With only an image, a relative depth map can usually be estimated from it after the upload. PNG, JPEG or WebP. A grey PNG depth map may have 16 bits.</p>
                     <div class="ss-drop__btns">
                       <label class="ex-btn ss-file">Upload image<input type="file" id="ss-file-image" accept="image/png,image/jpeg,image/webp"></label>
                       <label class="ex-btn ss-file">Upload depth map<input type="file" id="ss-file-depth" accept="image/png,image/jpeg,image/webp"></label>
@@ -248,7 +249,15 @@
                 </div>
               </div>
 
-              <p class="ss-msg ss-msg--info" id="ss-msg-info" hidden></p>
+              <!-- the notice; for an image without a depth map, where the browser
+                   can estimate one, a button and one line under its sentence -->
+              <div class="ss-msg ss-msg--info" id="ss-info" hidden>
+                <p id="ss-msg-info"></p>
+                <div class="ss-est" id="ss-est" hidden>
+                  <button class="ex-btn ss-est__btn" type="button" id="ss-btn-est" aria-describedby="ss-est-line">Estimate depth from the image</button>
+                  <span class="ss-est__line" id="ss-est-line">Downloads about 50 MB the first time. The model runs in your browser.</span>
+                </div>
+              </div>
               <p class="ss-msg ss-msg--err" id="ss-msg-err" role="alert" hidden></p>
 
               <div class="ss-place" id="ss-place">
@@ -343,10 +352,11 @@
                 </div>
               </div>
             </div>
-            <p class="ss-note">Each pixel's signal is the image brightness times <var>S</var>. Its delay follows the depth map, stretched to the range in step 1. This mapping is not physical.</p>
+            <p class="ss-note">Each pixel's signal is the image brightness times <var>S</var>. <span id="ss-map-depth">Its delay follows the depth map, stretched to the range in step 1.</span><span id="ss-map-est" hidden>Its delay follows the estimated depth, placed inside the range in step 1.</span> This mapping is not physical.</p>
           </section>
         </div>
         <p class="ex-foot" id="ss-foot">One table per sensor configuration, reused for every pixel and depth. Tables computed with 4000 model states.</p>
+        <p class="ex-foot ss-credit">Depth estimation: Depth Anything V2 Small (Yang et al., NeurIPS 2024), Apache 2.0 license.</p>
 
         <!-- for screen readers, once a change has settled: the notice, the state
              of the cube, the chosen pixel. Visible copies carry no live role -->
@@ -424,7 +434,8 @@
 <script src="js/explorer-model.js"></script>
 <script src="js/explorer.js"></script>
 <!-- the Scene simulator: these two run after the page is parsed and fetch
-     nothing until #demo-1 is first shown -->
+     nothing until #demo-1 is first shown. js/depth-model.js and js/depth.js
+     are not here: js/scene.js adds them when an image comes without a depth map -->
 <script src="js/scene-model.js" defer></script>
 <script src="js/scene.js" defer></script>
 </body>

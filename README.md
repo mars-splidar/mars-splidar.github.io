@@ -93,6 +93,10 @@ failed; and below 360 px the examples' names are 12 px, so that *Reindeer*
 stays inside its button. The explorer, `/` and `/details/` are as in `v3.0.1`.
 Fourteen gates.
 
+**On `depth-dev`, not live (stage SS-D2, 2026-12-29).** The engine of *depth
+from one image*, for `v3.2`. Fifteen gates. No page has changed, and `/demos/`
+requests what it requested in `v3.1`.
+
 **v2.2 in one paragraph (live 2026-10-29, tag `v2.2`).** `/` now leads with
 the demos: a compact hero whose teaser and labels fit the first 1280 x 800
 screen, the cube slicer, and a mint *In short* band with the paper's Fig. 1
@@ -539,6 +543,93 @@ python3 tools/scene_model.py --fixtures
 Remove the files of a dropped scene by hand; `--check` names them. If the
 number of scenes changes, change `scenes` in the gate's `COUNTS` too.
 
+### Depth from one image and the fifteenth gate (stage SS-D2)
+
+**No page uses these files yet.** They are the engine of *depth from one
+image* (`v3.2`): a visitor of the Scene simulator with an image and no depth
+map will press a button, and a depth-estimation model will run in the browser.
+Stage SS-D3 builds the button. The rules are status §3.10. The model, Depth
+Anything V2 Small, is not part of MaRS.
+
+| File | What it is |
+|---|---|
+| `demos/depth/model_v16s.onnx` | Depth Anything V2 Small (Apache 2.0) as `V16S`: the ONNX export of `onnx-community/depth-anything-v2-small` with its weights stored as float16, arithmetic in float32. 49.7 MB, a modified file |
+| `demos/depth/ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs`, `ort-wasm-simd-threaded.wasm` | The CPU-only build of `onnxruntime-web` 1.31.1 (MIT), unchanged from the npm package. 14.9 MB |
+| `demos/depth/manifest.json` | Bytes and sha256 of every file, where each comes from, what was changed, the constants of the rule. The loader and the gate read it |
+| `demos/depth/NOTICE.md`, `demos/depth/licences/` | Whose the files are and what was changed; the three licence texts. They stay with the files |
+| `tools/build_depth_model.py` | Rebuilds the model file, and writes the manifest. Not a gate |
+| `tools/depth_model.py` | **The definition**: image → the model's input; the model's output → `rho`, depth and delay. It imports `scene_model.py` |
+| `demos/js/depth-model.js` | The same rule in JavaScript, no DOM access: `MarsDepthModel` |
+| `demos/js/depth.js` | What a page calls: `MarsDepth.supported()` and `MarsDepth.estimate()`. **Its head documents the stages, the two failures and giving up** |
+| `demos/js/depth-worker.mjs` | The module Worker: fetches, checks, keeps, runs once |
+| `tools/fixtures/depth_parity.json`, `tools/fixtures/depth/` | Fixtures: two Middlebury views as raw RGB, the model's outputs for them, and the float32 model's. `SOURCES.json` has the citations |
+
+```bash
+node tools/check_depth.js        # Node >= 20; writes nothing; about 2 s
+```
+
+The **fifteenth gate** (`check_depth.js`) checks the files against the manifest
+and against pinned hashes; the constants in Python, JavaScript and the
+manifest; the size of the input, the input tensor and the step from the
+output to the delay map **bit for bit** against Python; and it runs the
+committed model with the committed runtime, through the function the Worker
+uses. The output's sha256 must be the pinned one (on x64; on another
+architecture the bounds decide), and the result must lie within the bounds of
+status §3.10 from the float32 model. It needs no browser, no Python and no
+package.
+
+Things to know before editing:
+
+- **One WebAssembly thread, no WebGPU.** That is why every browser and Node
+  give the same bytes.
+- **Nothing runs from an unchecked file.** The runtime's two scripts are
+  imported from the checked bytes (Blob addresses), not by path. An `import()`
+  by path would fetch them again, unchecked.
+- **The Worker is ended after every estimate.** Only that gives the memory back.
+- **The files are kept in Cache Storage** (`mars-depth-v1`) under their sha256.
+  A file with a new sha256 is fetched, and the old one is dropped, without a
+  new cache name. The page holds the cache open, because WebKit's private
+  windows drop it when the last handle closes. There a reload fetches again.
+- **No estimate below an input of 210 × 98 pixels**, and nothing is enlarged
+  (`input_size`). Below that the model often puts near and far in the wrong
+  order.
+
+**If the model or the runtime is ever replaced.** The old bytes stay in the
+history for good, so do it only for a reason, and in one commit.
+
+1. Put the new files into `demos/depth/`. For the runtime take them from the npm
+   tarball, and both licence texts from the Git tag (the npm package has none).
+   For the model:
+   ```bash
+   python3 tools/build_depth_model.py MODEL.onnx --out demos/depth/model_v16s.onnx     # needs onnx
+   ```
+   A model whose output has another shape or meaning needs a new rule first.
+2. Correct `SOURCE`, `RUNTIME`, `FETCHED` and the texts in
+   `build_depth_model.py`, and `NOTICE.md`. Then:
+   ```bash
+   python3 tools/build_depth_model.py --manifest
+   ```
+3. Remake the outputs and the fixtures, in this order. The float32 reference is
+   needed only for a new model:
+   ```bash
+   python3 tools/depth_model.py --reference MODEL.onnx      # needs onnxruntime
+   node tools/check_depth.js --write-outputs
+   python3 tools/depth_model.py --fixtures
+   ```
+4. Change `PINS` and the two `output` hashes in `check_depth.js` by hand, on
+   purpose, after the new outputs were seen to be the same in Chrome, Firefox,
+   WebKit and Node.
+5. Run the browser checks again
+   (`build_instructions/review/SSD2/scripts/engines.sh`), and correct the size
+   a page states.
+
+`model.onnx` (99 MB) is not in this repository. The manifest has its address
+and sha256. `--check` shows that the shipped file is made from it:
+
+```bash
+python3 tools/build_depth_model.py --check MODEL.onnx       # needs onnx (1.24.0 gives the shipped bytes)
+```
+
 ### The hero teaser (stages 08, 09b)
 
 `assets/media/anim_hero_cubes{,_960}.{webm,mp4,jpg}` are built **outside this
@@ -663,6 +754,13 @@ tools/check_scene_sampler.js  the thirteenth gate: the JS against the fixtures (
 tools/fixtures/scene_parity.json, tools/fixtures/scene/  those fixtures (SS-A)
 tools/build_scene_examples.py  the example scenes, --check is the fourteenth gate (SS-A)
 demos/data/scenes/      four example scenes + scenes.json with their provenance (SS-A)
+demos/depth/            the depth-estimation model and its runtime, made by others: manifest,
+                        NOTICE.md and licence texts beside them; no page uses them yet (SS-D2)
+tools/depth_model.py, demos/js/depth-model.js  depth from one image, the rule before and after the model (SS-D2)
+demos/js/depth.js, demos/js/depth-worker.mjs  its loader and its Worker; no page loads them yet (SS-D2)
+tools/check_depth.js    the fifteenth gate: files, rule, and the model run in Node (SS-D2)
+tools/fixtures/depth_parity.json, tools/fixtures/depth/  its fixtures (SS-D2)
+tools/build_depth_model.py  rebuilds the model file, writes demos/depth/manifest.json; not a gate (SS-D2)
 ```
 
 ## Editing rules that are not obvious from the code
@@ -1210,3 +1308,12 @@ Each build stage appends one line here.
   `v3.0.1` were measured again in Chrome, Firefox and WebKit. Merged into
   `main` (`--no-ff`) and tagged `v3.1`. Review pack:
   `build_instructions/review/SSC/`.
+- **Stage SS-D2 — depth from one image: the engine (2026-12-29), no page
+  change.** `demos/depth/` with Depth Anything V2 Small (`V16S`) and the
+  CPU-only `onnxruntime-web` 1.31.1, their licence texts, a notice and a
+  manifest; the rule before and after the model in `tools/depth_model.py` and
+  `demos/js/depth-model.js`; the loader and the Worker; the fifteenth gate,
+  which runs the committed model in Node. The output's bytes and the delay map
+  are the same in Node, Chrome, Firefox and WebKit. No estimate below an input
+  of 210 × 98 pixels. Branch `depth-dev`, not pushed. Review pack:
+  `build_instructions/review/SSD2/`.
